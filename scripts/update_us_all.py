@@ -770,6 +770,16 @@ def _patch_yahoo_normalize_extend():
         df = df.loc[latest_date:]
         if df.empty:
             return df.reset_index()
+        if pd.Timestamp(df.index[0]).normalize() != pd.Timestamp(latest_date).normalize():
+            # La descarga no incluye el ultimo cierre guardado: sin ese dia no hay ancla.
+            # Antes se usaba la primera fila como ancla y se eliminaba (NaN permanente en esa
+            # fecha y serie desplazada). Se deja el simbolo sin volcar: el .bin no cambia y
+            # el siguiente run (o el resync) lo reintenta.
+            collector.logger.warning(
+                f"{symbol_name}: ultimo cierre guardado {pd.Timestamp(latest_date).date()} fuera de la "
+                f"descarga (empieza {pd.Timestamp(df.index[0]).date()}); se omite en este run"
+            )
+            return df.iloc[0:0].reset_index()
 
         new_latest_data = df.iloc[0]
         for col in self.column_list[:-1]:
@@ -886,6 +896,42 @@ class USAllCollector(YahooCollectorUS1d):
         )
         return {s for s in df["symbol"].unique().tolist() if s}
 
+    def _fetch_fresh_symbols(self) -> set:
+        """Universo de la fuente externa con limite de tiempo.
+
+        get_us_stock_symbols (akshare/eastmoney paginado, NYSE con timeout=None) se colgo
+        sin error en los resync del 14, 16 y 21-nov-2026, reteniendo el lock y bloqueando
+        las diarias siguientes. Se ejecuta en un hilo daemon (no impide salir al proceso si
+        queda colgado); si no responde en US_ALL_SOURCE_TIMEOUT segundos (def. 1800; lo
+        normal son ~13 min) se sigue solo con el historico local.
+        """
+        import threading
+
+        timeout = float(os.environ.get("US_ALL_SOURCE_TIMEOUT", "1800"))
+        result = {}
+
+        def _target():
+            try:
+                result["symbols"] = set(super(USAllCollector, self).get_instrument_list())
+            except Exception as exc:  # pylint: disable=W0703
+                result["error"] = exc
+
+        worker = threading.Thread(target=_target, name="us-universe-source", daemon=True)
+        worker.start()
+        worker.join(timeout)
+        if worker.is_alive():
+            collector.logger.error(
+                f"Fuente externa del universo sin respuesta tras {timeout:.0f}s: se usa solo el "
+                "historico local (las altas nuevas entraran en el proximo resync)"
+            )
+            return set()
+        if "error" in result:
+            collector.logger.error(
+                f"Fuente externa del universo fallo ({result['error']!r}): se usa solo el historico local"
+            )
+            return set()
+        return result.get("symbols", set())
+
     def get_instrument_list(self):
         data_dir = os.environ.get("US_ALL_INSTRUMENTS_SOURCE_DIR") or os.environ.get("US_ALL_INSTRUMENTS_DATA_DIR") or os.environ.get(
             "DATA_DIR", os.path.expanduser("~/.qlib/qlib_data/us_data")
@@ -919,7 +965,7 @@ class USAllCollector(YahooCollectorUS1d):
             print(f"Modo known sin historico utilizable en {ins_path}; se usa el universo completo.")
 
         print("Obteniendo lista de simbolos US_ALL (fuente externa + historico local)...")
-        fresh_symbols = set(super().get_instrument_list())
+        fresh_symbols = self._fetch_fresh_symbols()
 
         historical_symbols = self._read_historical_symbols(ins_path)
         if not ins_path.exists():
@@ -1110,13 +1156,27 @@ class USAllRun(Run):
 
         explicit_trading_date = trading_date is not None
         if trading_date is None:
-            calendar_df = pd.read_csv(Path(qlib_data_1d_dir).joinpath("calendars/day.txt"))
-            trading_date = (pd.Timestamp(calendar_df.iloc[-1, 0]) - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+            # Antes: ultima fecha del calendario - 1 dia natural. Si esa fecha era lunes (o
+            # el dia siguiente a un festivo) la ventana empezaba en domingo y no incluia el
+            # ultimo cierre guardado de los simbolos que se quedaron sin la ultima sesion;
+            # normalize tomaba la primera fila descargada como ancla y la eliminaba -> NaN
+            # permanente (caso 2026-11-09). Ahora se retroceden N sesiones del calendario:
+            # normalize descarta igualmente todo lo anterior al ultimo cierre de cada simbolo.
+            lookback = max(int(os.environ.get("US_ALL_INCREMENTAL_LOOKBACK_SESSIONS", "5")), 2)
+            calendar_dates = _read_calendar_list(Path(qlib_data_1d_dir))
+            last_calendar_date = pd.Timestamp(calendar_dates[-1])
+            trading_date = (
+                pd.Timestamp(calendar_dates[-min(lookback, len(calendar_dates))]) - pd.Timedelta(days=1)
+            ).strftime("%Y-%m-%d")
+            collector.logger.info(
+                f"Incremental: descarga desde {trading_date} ({lookback} sesiones antes de {last_calendar_date.date()})"
+            )
         else:
             trading_date = pd.Timestamp(trading_date).strftime("%Y-%m-%d")
+            last_calendar_date = pd.Timestamp(trading_date) + pd.Timedelta(days=1)
 
         if end_date is None:
-            end_date = (pd.Timestamp(trading_date) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+            end_date = (last_calendar_date + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
         else:
             end_date = pd.Timestamp(end_date).strftime("%Y-%m-%d")
         if explicit_trading_date:
