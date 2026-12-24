@@ -20,7 +20,7 @@
 #                    excluir dias con saltos anomalos. Ver nota al final.
 #
 # SEGMENTOS TEMPORALES
-#   El calendario disponible va de 1999-12-31 a 2026-10-23.
+#   El calendario disponible va de 1999-12-31 a 2026-12-16 (backup 20261217).
 #   Se reparten 2008-2026 para tener validacion y test con crisis reales
 #   (2008 financiera, 2020 COVID, 2022 inflacion).
 # ===========================================================================
@@ -39,7 +39,7 @@ benchmark: &benchmark ^GSPC
 #       IndexError: index 6744 out of bounds for axis 0 with size 6744
 #   Se deja ~1 semana de margen respecto al fin del calendario.
 #   Si se actualizan los datos, mover esta fecha (y las de test) en consecuencia.
-END_DATE: &end_date "2026-10-16"
+END_DATE: &end_date "2026-12-09"
 
 data_handler_config: &data_handler_config
     start_time: 2008-01-01
