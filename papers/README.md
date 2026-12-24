@@ -47,3 +47,13 @@ Las usa `scripts/build_extra_universes.py` (tablas `STOXX_MEMBERS` y `STOXX_CHAN
 
 El script exige 50 miembros tras cada cambio. La composición resultante coincide con la
 lista de IESE (diciembre de 2004), la de Wikipedia (22-09-2025) y la actual (diciembre de 2026).
+
+## Empresas sin precios
+
+Han pasado 100 empresas por el índice desde 2000. Estas 12 dejaron de cotizar, casi todas por
+fusión o absorción, y no están en Yahoo: ABN Amro, Alcatel, Aventis, Canal+ (la antigua), Dresdner Bank, Electrabel,
+HypoVereinsbank, Lafarge, Mannesmann, Sanpaolo IMI, Suez (la anterior a 2008) y TIM.
+
+Series obtenidas por otra vía: CRH, Linde (desde el 31-10-2018) y Shell (por Royal Dutch) cotizan en
+dólares, igual que Flutter; se convierten a euros con el cambio del BCE. Metro se sigue con su sucesora
+legal, Ceconomy (`CEC.DE`).

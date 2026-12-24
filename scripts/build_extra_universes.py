@@ -122,13 +122,13 @@ EUNA.DE|global|Bonos globales (cubierto a EUR)
 STOXX_START = "2000-01-01"
 STOXX_MEMBERS = """ABN*,AD.AS,AGN.AS,AI.PA,Alcatel*,ALV.DE,AXA=CS.PA,Aventis*,BAS.DE,BAYN.DE,BBVA.MC,
     BNP.PA,CA.PA,DBK.DE,Dresdner*,DTE.DE,ELE.MC,Electrabel*,ENI.MI,EOAN.DE,Fortis=AGS.BR,G.MI,
-    GLE.PA,HypoVereinsbank*,INGA.AS,KPN.AS,Kering=KER.PA,Mannesmann*,Daimler=MBG.DE,MC.PA,Metro*,
-    MUV2.DE,NOKIA.HE,OR.PA,Orange=ORA.PA,PHIA.AS,REP.MC,RoyalDutch*,RWE.DE,SAN.MC,SAN.PA,SGO.PA,
+    GLE.PA,HypoVereinsbank*,INGA.AS,KPN.AS,Kering=KER.PA,Mannesmann*,Daimler=MBG.DE,MC.PA,Metro=CEC.DE,
+    MUV2.DE,NOKIA.HE,OR.PA,Orange=ORA.PA,PHIA.AS,REP.MC,RoyalDutch=SHEL,RWE.DE,SAN.MC,SAN.PA,SGO.PA,
     SIE.DE,Suez*,TEF.MC,TIT.MI,TTE.PA,UCG.MI,UNA.AS,VIV.PA"""
 STOXX_CHANGES = """
     2000-02-14|Mannesmann*|CanalPlus*
     2000-03-20|SGO.PA|ENEL.MI
-    2000-09-18|Electrabel*,Metro*|BN.PA,SanPaoloIMI*
+    2000-09-18|Electrabel*,Metro=CEC.DE|BN.PA,SanPaoloIMI*
     2000-12-11|CanalPlus*|VOW.DE
     2001-07-23|Dresdner*|TIM*
     2001-09-24|KPN.AS|SGO.PA
@@ -137,35 +137,35 @@ STOXX_CHANGES = """
     2004-07-28|Aventis*|SAP.DE
     2004-09-20|VOW.DE|ACA.PA
     2005-06-30|TIM*|A5G.IR
-    2005-07-20|RoyalDutch*|RNO.PA
+    2005-07-20|RoyalDutch=SHEL|RNO.PA
     2007-01-02|SanPaoloIMI*|ISP.MI
     2007-09-24|Lafarge*,AD.AS,A5G.IR|MT.AS,DG.PA,SU.PA
     2007-10-10|ELE.MC|VOW.DE
     2007-10-15|ABN*|DB1.DE
     2008-07-22|Suez*|ENGI.PA
     2008-09-22|Alcatel*|ALO.PA
-    2009-09-21|RNO.PA,AGS.BR|CRH*,ABI.BR
+    2009-09-21|RNO.PA,AGS.BR|CRH,ABI.BR
     2010-02-08|VOW.DE|URW.PA
     2010-09-20|AGN.AS|BMW.DE
     2011-09-19|ALO.PA,ACA.PA|VOW3.DE,ITX.MC
     2012-06-18|DB1.DE,TIT.MI|ASML.AS,EL.PA
     2013-03-18|NOKIA.HE|AIR.PA
     2013-09-23|MT.AS|DHL.DE
-    2014-09-22|CRH*|NOKIA.HE
+    2014-09-22|CRH|NOKIA.HE
     2015-09-21|REP.MC,RWE.DE|FRE.DE,SAF.PA
-    2016-09-19|G.MI,UCG.MI,CA.PA|ADS.DE,AD.AS,CRH*
-    2018-09-24|SGO.PA,EOAN.DE,DBK.DE|AMS.MC,KER.PA,Linde*
+    2016-09-19|G.MI,UCG.MI,CA.PA|ADS.DE,AD.AS,CRH
+    2018-09-24|SGO.PA,EOAN.DE,DBK.DE|AMS.MC,KER.PA,Linde=LIN
     2019-09-23|URW.PA|DB1.DE
     2020-09-21|TEF.MC,BBVA.MC,ORA.PA,GLE.PA,FRE.DE|ADYEN.AS,PRX.AS,VNA.DE,KNEBV.HE,RI.PA
-    2020-11-30|UNA.AS|Flutter*
+    2020-11-30|UNA.AS|Flutter=FLUT
     2021-03-22|NOKIA.HE|IFX.DE
     2021-09-20|AMS.MC,ENGI.PA|BBVA.MC,STLAM.MI
     2021-09-21|VIV.PA|UMG.AS
     2021-12-20|UMG.AS|RMS.PA
     2022-09-19|KNEBV.HE,PHIA.AS|NDA-FI.HE,NOKIA.HE
-    2023-02-27|Linde*|UCG.MI
-    2023-09-18|VNA.DE,CRH*|RACE.MI,SGO.PA
-    2023-12-18|Flutter*|WKL.AS
+    2023-02-27|Linde=LIN|UCG.MI
+    2023-09-18|VNA.DE,CRH|RACE.MI,SGO.PA
+    2023-12-18|Flutter=FLUT|WKL.AS
     2025-06-23|KER.PA|RHM.DE
     2025-09-22|NOKIA.HE,RI.PA,STLAM.MI|ARGX.BR,DBK.DE,ENR.DE
     2026-09-21|VOW3.DE,WKL.AS|NOKIA.HE,ENGI.PA
@@ -184,6 +184,7 @@ PL=F|start|2000-04-27|precios incoherentes en las primeras sesiones
 KPN.AS|drop|1999-12-31|cierre a la mitad, un solo día
 FRE.DE|start|2001-06-11|serie anterior incoherente
 ASML.AS|start|2000-01-03|serie anterior a otra escala
+LIN|start|2018-10-31|antes era Praxair, no Linde
 ULVR.L|start|1999-05-05|saltos en los primeros meses
 PHIA.AS|start|1995-08-01|serie anterior a otra escala
 DB1.DE|start|2001-06-01|serie anterior a otra escala
@@ -200,17 +201,29 @@ EXV5.DE|ok|2008-10-28|arrastrado por Volkswagen
 AGS.BR|ok|2008-10-14|vuelta a cotizar de Fortis
 A5G.IR|ok|2009-01-19|crisis bancaria irlandesa
 A5G.IR|ok|2011-04-05|crisis bancaria irlandesa
+AD.AS|ok|2003-02-24|escándalo contable de Ahold
 ARGX.BR|ok|2017-12-11|resultados clínicos
 """
 
 
 # Histórico anterior tomado de otro listado de la misma empresa, reescalado para empalmar.
-# símbolo | listado alternativo | divisa a la que está el alternativo (cambio de Yahoo)
+# símbolo | listado alternativo | divisa del alternativo, si no es EUR
 # El volumen de ese tramo queda vacío: el de otra bolsa no es comparable.
 BACKFILL = """
 AD.AS|AHOD.F|
+AD.AS|ADRNY|USD
 URW.PA|1BR1.F|
-UNA.AS|ULVR.L|EURGBP=X
+UNA.AS|ULVR.L|GBP
+"""
+
+
+# Empresas del EURO STOXX 50 que ya no cotizan en euros: se convierten a EUR.
+# símbolo | divisa | divisor (100 si cotiza en peniques)
+FX = """
+CRH|USD|1
+LIN|USD|1
+SHEL|USD|1
+FLUT|USD|1
 """
 
 
@@ -371,15 +384,30 @@ def repair(df, symbol):
     return df, notes
 
 
-def backfill(df, alt_symbol, fx_symbol):
+_RATES = {}
+
+
+def to_eur(df, currency, divisor=1):
+    """Convierte a euros con el cambio diario del BCE (desde 1999)."""
+    if "ecb" not in _RATES:
+        url = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip"
+        _RATES["ecb"] = pd.read_csv(url, index_col="Date", parse_dates=True, na_values="N/A").sort_index()
+    rate = _RATES["ecb"][currency].dropna()
+    df = df[df["date"] >= rate.index[0]].reset_index(drop=True)
+    k = rate.reindex(df["date"], method="ffill").to_numpy() * float(divisor)
+    for c in ["open", "high", "low", "close"]:
+        df[c] = df[c] / k
+    df["change"] = df["close"].pct_change()
+    return df
+
+
+def backfill(df, alt_symbol, currency):
     """Añade a df el tramo anterior de otro listado, empalmado en las primeras sesiones comunes."""
-    alt = repair(clean(fetch(alt_symbol))[0], alt_symbol)[0].set_index("date")
+    alt = repair(clean(fetch(alt_symbol))[0], alt_symbol)[0]
+    if currency:
+        alt = to_eur(alt, currency)
+    alt = alt.set_index("date")
     alt["raw"] = alt["close"] / alt["factor"]
-    prices = ["open", "high", "low", "close", "raw"]
-    if fx_symbol:
-        fx = clean(fetch(fx_symbol))[0].set_index("date")["close"]
-        alt = alt[alt.index >= fx.index[0]]
-        alt[prices] = alt[prices].div(fx.reindex(alt.index, method="ffill"), axis=0)
     main = df.set_index("date")
     common = main.index.intersection(alt.index)[:20]
     if len(common) < 10:
@@ -387,7 +415,7 @@ def backfill(df, alt_symbol, fx_symbol):
     k = (main["close"] / alt["close"])[common].median()
     k_raw = (main["close"] / main["factor"] / alt["raw"])[common].median()
     old = alt[alt.index < main.index[0]].copy()
-    old[prices[:4]] *= k
+    old[["open", "high", "low", "close"]] *= k
     old["factor"] = old["close"] / (old["raw"] * k_raw)
     old["volume"] = np.nan
     out = pd.concat([old[FIELDS], main[FIELDS]]).reset_index()
@@ -404,10 +432,14 @@ def get_data(rec, cache_dir):
         if new.empty:
             raise RuntimeError("sin sesiones válidas")
         new, notes = repair(new, rec["yahoo"])
-        for sym, alt, fx in _rows(BACKFILL, 3):
+        for sym, currency, divisor in _rows(FX, 3):
+            if sym == rec["yahoo"]:
+                new = to_eur(new, currency, divisor)
+                notes.append(f"convertido de {currency} a EUR, desde {new['date'].iloc[0]:%Y-%m-%d}")
+        for sym, alt, currency in _rows(BACKFILL, 3):
             if sym == rec["yahoo"]:
                 first = new["date"].iloc[0]
-                new = backfill(new, alt, fx)
+                new = backfill(new, alt, currency)
                 notes.append(f"antes de {first:%Y-%m-%d}, datos de {alt} desde {new['date'].iloc[0]:%Y-%m-%d}")
         if old is not None and len(new) < 0.9 * len(old):
             raise RuntimeError(f"histórico recortado ({len(new)} filas, antes {len(old)})")
@@ -525,7 +557,8 @@ def check():
                 ok = False
                 continue
             cur = p.get("currency")
-            bad = cfg["currency"] and cur != cfg["currency"]
+            fx = {row[0] for row in _rows(FX, 3)}
+            bad = cfg["currency"] and cur != cfg["currency"] and r["yahoo"] not in fx
             ok &= not bad
             yname = p.get("longName") or p.get("shortName")
             print(f"{'DIVISA    ' if bad else 'ok        '} {r['yahoo']:<11}{r['name']:<32}{cur}  {yname}")

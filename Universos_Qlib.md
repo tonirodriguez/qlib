@@ -1,0 +1,381 @@
+# Universos de datos en Qlib
+
+Futuros, ETFs europeos y globales, y EURO STOXX 50. Los construye `scripts/build_extra_universes.py` con datos diarios de Yahoo Finance. Las cifras son de la descarga del 24-12-2026, con datos hasta el 23-12-2026.
+
+## 1. Resumen
+
+| Dataset (en `~/.qlib/qlib_data/`) | Lista para `D.instruments()` | Nº | Contenido | ¿Backtest? |
+|---|---|---|---|---|
+| `futures_data` | `all` | 38 | Todos los futuros | No |
+| | `fut_equity`, `fut_rates`, `fut_energy`, `fut_metals`, `fut_agri`, `fut_fx` | 4, 5, 5, 5, 13, 6 | Por grupo | No |
+| `eu_etf_data` | `all` | 40 | Todos los ETFs | Sí |
+| | `etf_europe` | 20 | Invierten en Europa | Sí |
+| | `etf_global` | 20 | Invierten en todo el mundo | Sí |
+| `eu_stock_data` | `eurostoxx50_pit` | 88 | En cada fecha, solo los miembros de ese día | **Sí: es la que hay que usar** |
+| | `eurostoxx50_ever` | 88 | Todas las que han pasado por el índice desde 2000, en continuo | Solo para analizar y entrenar |
+| | `eurostoxx50` | 50 | Las 50 actuales, con todo su histórico | Solo para uso actual |
+
+## 2. Restricciones generales
+
+- **Un dataset por proceso.** No se pueden mezclar en el mismo `qlib.init()`: tienen calendarios y divisas distintos.
+- **Fuera de `us_data`.** La actualización de EE. UU. no los toca, ni al revés.
+- **Símbolos.** Los caracteres `.`, `=` y `-` pasan a `_`: `SAN.MC` es `SAN_MC` y `ES=F` es `ES_F`.
+- **Campos.** `$open`, `$high`, `$low`, `$close`, `$volume`, `$factor` y `$change`. No hay `$vwap`, así que `VWAP0` de Alpha158 queda vacío.
+- **Precios ajustados** por dividendos y splits. El precio sin ajustar es `$close/$factor`.
+- **Solo sesiones cerradas.** Nunca se incluye el día en curso.
+- **`region="us"`** en `qlib.init()`: evita los lotes de 100 y los límites diarios del mercado chino.
+- **Yahoo no es una fuente profesional.** Se han revisado los saltos diarios de más del 40 %. Puede haber errores menores sin detectar.
+
+## 3. Futuros (`futures_data`)
+
+Histórico desde septiembre de 1998, según el contrato.
+
+**Restricciones:**
+
+- **No usar para backtests.** Son contratos continuos sin ajustar: el salto al cambiar de vencimiento parece rentabilidad y no lo es.
+- Qlib los trata como acciones: no aplica margen, multiplicador ni coste de renovación.
+- Solo hay futuros que Yahoo publica, casi todos de EE. UU. No están Euro Stoxx 50, DAX ni Bund.
+- **Cacao (`COCO_L`):** es un ETC de Londres, no un futuro, porque Yahoo no da el histórico de `CC=F`. Empieza en 2009, ya incluye la renovación de contratos y no es comparable con el resto.
+- **Paladio (`PA_F`):** usar solo desde marzo de 2008.
+- **Petróleo WTI (`CL_F`):** falta el 20-04-2020, cuando cerró en negativo.
+- **Cotizan en centavos de dólar:** `ZC_F`, `ZW_F`, `KE_F`, `ZS_F`, `ZL_F`, `CT_F`, `KC_F`, `SB_F`, `LE_F`, `GF_F` y `HE_F`. No afecta a las rentabilidades.
+
+### `fut_equity`: Índices bursátiles (4)
+
+| Símbolo | Contrato |
+|---|---|
+| `ES_F` | E-mini S&P 500 |
+| `NQ_F` | E-mini Nasdaq 100 |
+| `YM_F` | Mini Dow |
+| `RTY_F` | E-mini Russell 2000 |
+
+### `fut_rates`: Tipos de interés (5)
+
+| Símbolo | Contrato |
+|---|---|
+| `ZT_F` | Treasury 2 años |
+| `ZF_F` | Treasury 5 años |
+| `ZN_F` | Treasury 10 años |
+| `ZB_F` | Treasury Bond |
+| `UB_F` | Ultra Treasury Bond |
+
+### `fut_energy`: Energía (5)
+
+| Símbolo | Contrato |
+|---|---|
+| `CL_F` | Petróleo WTI |
+| `BZ_F` | Petróleo Brent |
+| `NG_F` | Gas natural |
+| `HO_F` | Gasóleo (ULSD) |
+| `RB_F` | Gasolina RBOB |
+
+### `fut_metals`: Metales (5)
+
+| Símbolo | Contrato |
+|---|---|
+| `GC_F` | Oro |
+| `SI_F` | Plata |
+| `HG_F` | Cobre |
+| `PL_F` | Platino |
+| `PA_F` | Paladio |
+
+### `fut_agri`: Agricultura y ganadería (13)
+
+| Símbolo | Contrato |
+|---|---|
+| `ZC_F` | Maíz |
+| `ZW_F` | Trigo de Chicago |
+| `KE_F` | Trigo de Kansas |
+| `ZS_F` | Soja |
+| `ZM_F` | Harina de soja |
+| `ZL_F` | Aceite de soja |
+| `CT_F` | Algodón |
+| `KC_F` | Café |
+| `SB_F` | Azúcar |
+| `COCO_L` | Cacao (ETC WisdomTree) |
+| `LE_F` | Ganado vivo |
+| `GF_F` | Ganado de engorde |
+| `HE_F` | Cerdo magro |
+
+### `fut_fx`: Divisas (6)
+
+| Símbolo | Contrato |
+|---|---|
+| `6E_F` | Euro |
+| `6B_F` | Libra |
+| `6J_F` | Yen |
+| `6S_F` | Franco suizo |
+| `6A_F` | Dólar australiano |
+| `6C_F` | Dólar canadiense |
+
+## 4. ETFs (`eu_etf_data`)
+
+ETFs UCITS que cotizan en Xetra, todos en euros. Histórico desde enero de 2008 o desde que empezó a cotizar cada uno.
+
+**Restricciones:**
+
+- «Europeo» o «global» indica dónde invierte. Todos cotizan en Alemania.
+- **Sesgo de supervivencia:** la lista se ha hecho con ETFs que existen hoy. No incluye los que cerraron.
+- **Inicios distintos:** varios son recientes. Comprueba que haya suficientes en el periodo que uses.
+- Están en euros sin cubrir, salvo `EUNA_DE`: los globales incluyen el efecto del cambio de divisa.
+- Algunos siguen el mismo índice o casi (`EUNL_DE` y `XDWD_DE`; `EXSA_DE` y `LYP6_DE`). No cuentan como diversificación.
+- `4GLD_DE` es un ETC de oro, no un ETF.
+- Referencia sugerida para los backtests: `EXSA_DE` (Europa) o `EUNL_DE` (global).
+
+### `etf_europe` (20)
+
+| Símbolo | Qué sigue |
+|---|---|
+| `EXSA_DE` | STOXX Europe 600 |
+| `LYP6_DE` | STOXX Europe 600 (Amundi) |
+| `EUNK_DE` | MSCI Europe |
+| `VGEU_DE` | FTSE Developed Europe |
+| `SXR7_DE` | MSCI EMU |
+| `SXRT_DE` | EURO STOXX 50 |
+| `EXS1_DE` | DAX |
+| `EXS3_DE` | MDAX |
+| `ZPRX_DE` | MSCI Europe Small Cap Value |
+| `EXV1_DE` | Europe 600 Bancos |
+| `EXV3_DE` | Europe 600 Tecnología |
+| `EXV4_DE` | Europe 600 Salud |
+| `EXV5_DE` | Europe 600 Automóviles |
+| `EXV6_DE` | Europe 600 Recursos básicos |
+| `EXH1_DE` | Europe 600 Petróleo y gas |
+| `EXH3_DE` | Europe 600 Alimentación y bebidas |
+| `EXH4_DE` | Europe 600 Industria |
+| `EXH9_DE` | Europe 600 Utilities |
+| `EUNH_DE` | Deuda pública euro |
+| `EUN5_DE` | Deuda corporativa euro |
+
+### `etf_global` (20)
+
+| Símbolo | Qué sigue |
+|---|---|
+| `EUNL_DE` | MSCI World |
+| `XDWD_DE` | MSCI World (Xtrackers) |
+| `VWCE_DE` | FTSE All-World |
+| `IUSQ_DE` | MSCI ACWI |
+| `IUSN_DE` | MSCI World Small Cap |
+| `IS3Q_DE` | World Quality |
+| `IS3R_DE` | World Momentum |
+| `IS3S_DE` | World Value |
+| `IQQ0_DE` | World Minimum Volatility |
+| `XDWT_DE` | World Tecnología |
+| `XDWH_DE` | World Salud |
+| `IQQH_DE` | Energía limpia |
+| `IS3N_DE` | Emergentes IMI |
+| `EUNM_DE` | Emergentes |
+| `SXR8_DE` | S&P 500 |
+| `SXRV_DE` | Nasdaq 100 |
+| `EUNN_DE` | Japón IMI |
+| `SXR1_DE` | Pacífico sin Japón |
+| `EUNA_DE` | Bonos globales (cubierto a EUR) |
+| `4GLD_DE` | Xetra-Gold (oro, es un ETC) |
+
+## 5. EURO STOXX 50 (`eu_stock_data`)
+
+Han pasado 100 empresas por el índice desde el 01-01-2000: 50 siguen dentro, 38 salieron y tienen datos, y 12 desaparecieron y no los tienen.
+
+### Qué lista usar
+
+- **Entrenar y analizar:** `eurostoxx50_ever`. Cada empresa tiene su serie continua, también de cuando no estaba en el índice.
+- **Backtest:** `eurostoxx50_pit`. Con cualquiera de las otras dos comprarías empresas antes de saber que llegarían al índice. Los indicadores sí pueden usar precios anteriores a la entrada.
+- **Cartera actual:** `eurostoxx50`.
+
+### Cobertura: miembros con datos, de 50, a cierre de año
+
+| Años | Miembros con datos |
+|---|---|
+| 2000-2003 | 42-43 |
+| 2004-2006 | 44-45 |
+| 2007 | 48 |
+| 2008-2019 | 50 |
+| 2020-2022 | 49, a falta de confirmar Flutter |
+| 2023-2026 | 50 |
+
+### Restricciones
+
+- **Antes de 2008 queda algo de sesgo de supervivencia**, por las 12 empresas sin precios.
+- **Sin índice de referencia:** el dataset no incluye el EURO STOXX 50. `EXSA_DE` y `SXRT_DE` están en el de ETFs y no se pueden usar aquí como `benchmark`.
+- **Varias bolsas:** el calendario es la unión de todas, así que hay huecos en los festivos de cada país.
+- **La composición no se actualiza sola.** Tras cada revisión (septiembre, a veces antes) hay que añadir una línea a `STOXX_CHANGES`.
+- **Fecha aproximada:** el relevo de Vivendi por Universal Music, en septiembre de 2021.
+
+### Series obtenidas de otra fuente
+
+| Empresa | Origen | Limitación |
+|---|---|---|
+| Ahold | Fráncfort (feb. 2004 a oct. 2008) y Nueva York (1999 a feb. 2004) | Sin volumen antes de oct. 2008 |
+| Unibail | Fráncfort, de 2005 a abr. 2023 | Sin volumen en ese tramo |
+| Unilever | Londres, de may. 1999 a dic. 2020 | Es la sociedad británica; en el índice estaba la holandesa. Sin volumen |
+| CRH | Nueva York | Convertida de dólares a euros |
+| Linde | Nueva York, desde el 31-10-2018 | Convertida a euros. Falta el primer mes en el índice |
+| Shell | Nueva York, por Royal Dutch | Convertida a euros. Es la sucesora |
+| Metro | Ceconomy, su sucesora legal | Negocio distinto al de entonces |
+| Flutter | Nueva York | **Pendiente de confirmar** cuánto histórico da Yahoo |
+
+La conversión usa el cambio diario del BCE, disponible desde 1999. El cierre de Nueva York es posterior al europeo, así que esas series van unas horas desfasadas.
+
+### Correcciones aplicadas a los datos de Yahoo
+
+| Empresa o contrato | Corrección |
+|---|---|
+| AXA, Inditex, Intesa, UniCredit | Dividendos falsos anulados |
+| Deutsche Börse | Empieza el 01-06-2001; split 2:1 de 2007 aplicado |
+| Unibail | Precios anteriores al 03-05-2013, que venían a la mitad |
+| Vivendi | Anulados los saltos del 9 y el 16-12-2024 (escisión). Se pierde la rentabilidad real de esos dos días |
+| KPN, yen (`6J_F`) | Descartado un día erróneo |
+| ASML, Philips, Fresenius, platino (`PL_F`) | Descartado el tramo inicial incoherente |
+
+Saltos reales que se conservan: Volkswagen (2008), Fortis (2008), AIB (2009 y 2011), Ahold (2003) y argenx (2017).
+
+### Miembros actuales (50)
+
+| Empresa | Símbolo | En el índice |
+|---|---|---|
+| AB InBev | `ABI_BR` | 21-09-2009 a hoy |
+| Adidas | `ADS_DE` | 19-09-2016 a hoy |
+| Adyen | `ADYEN_AS` | 21-09-2020 a hoy |
+| Ahold Delhaize | `AD_AS` | 01-01-2000 a 23-09-2007; 19-09-2016 a hoy |
+| Air Liquide | `AI_PA` | 01-01-2000 a hoy |
+| Airbus (antes EADS) | `AIR_PA` | 18-03-2013 a hoy |
+| Allianz | `ALV_DE` | 01-01-2000 a hoy |
+| argenx | `ARGX_BR` | 22-09-2025 a hoy |
+| ASML | `ASML_AS` | 18-06-2012 a hoy |
+| AXA | `CS_PA` | 01-01-2000 a hoy |
+| Banco Santander | `SAN_MC` | 01-01-2000 a hoy |
+| BASF | `BAS_DE` | 01-01-2000 a hoy |
+| Bayer | `BAYN_DE` | 01-01-2000 a hoy |
+| BBVA | `BBVA_MC` | 01-01-2000 a 20-09-2020; 20-09-2021 a hoy |
+| BMW | `BMW_DE` | 20-09-2010 a hoy |
+| BNP Paribas | `BNP_PA` | 01-01-2000 a hoy |
+| Danone | `BN_PA` | 18-09-2000 a hoy |
+| Deutsche Bank | `DBK_DE` | 01-01-2000 a 23-09-2018; 22-09-2025 a hoy |
+| Deutsche Börse | `DB1_DE` | 15-10-2007 a 17-06-2012; 23-09-2019 a hoy |
+| Deutsche Telekom | `DTE_DE` | 01-01-2000 a hoy |
+| DHL Group | `DHL_DE` | 23-09-2013 a hoy |
+| Enel | `ENEL_MI` | 20-03-2000 a hoy |
+| Engie | `ENGI_PA` | 22-07-2008 a 19-09-2021; 21-09-2026 a hoy |
+| Eni | `ENI_MI` | 01-01-2000 a hoy |
+| EssilorLuxottica | `EL_PA` | 18-06-2012 a hoy |
+| Ferrari | `RACE_MI` | 18-09-2023 a hoy |
+| Hermès | `RMS_PA` | 20-12-2021 a hoy |
+| Iberdrola | `IBE_MC` | 22-09-2003 a hoy |
+| Inditex | `ITX_MC` | 19-09-2011 a hoy |
+| Infineon | `IFX_DE` | 22-03-2021 a hoy |
+| ING | `INGA_AS` | 01-01-2000 a hoy |
+| Intesa Sanpaolo | `ISP_MI` | 02-01-2007 a hoy |
+| L'Oréal | `OR_PA` | 01-01-2000 a hoy |
+| LVMH | `MC_PA` | 01-01-2000 a hoy |
+| Mercedes-Benz (antes Daimler) | `MBG_DE` | 01-01-2000 a hoy |
+| Munich Re | `MUV2_DE` | 01-01-2000 a hoy |
+| Nokia | `NOKIA_HE` | 01-01-2000 a 17-03-2013; 22-09-2014 a 21-03-2021; 19-09-2022 a 21-09-2025; 21-09-2026 a hoy |
+| Nordea | `NDA_FI_HE` | 19-09-2022 a hoy |
+| Prosus | `PRX_AS` | 21-09-2020 a hoy |
+| Rheinmetall | `RHM_DE` | 23-06-2025 a hoy |
+| Safran | `SAF_PA` | 21-09-2015 a hoy |
+| Saint-Gobain | `SGO_PA` | 01-01-2000 a 19-03-2000; 24-09-2001 a 23-09-2018; 18-09-2023 a hoy |
+| Sanofi | `SAN_PA` | 01-01-2000 a hoy |
+| SAP | `SAP_DE` | 28-07-2004 a hoy |
+| Schneider Electric | `SU_PA` | 24-09-2007 a hoy |
+| Siemens | `SIE_DE` | 01-01-2000 a hoy |
+| Siemens Energy | `ENR_DE` | 22-09-2025 a hoy |
+| TotalEnergies | `TTE_PA` | 01-01-2000 a hoy |
+| UniCredit | `UCG_MI` | 01-01-2000 a 18-09-2016; 27-02-2023 a hoy |
+| Vinci | `DG_PA` | 24-09-2007 a hoy |
+
+### Antiguos miembros con datos (38)
+
+| Empresa | Símbolo | En el índice |
+|---|---|---|
+| Aegon | `AGN_AS` | 01-01-2000 a 19-09-2010 |
+| Ageas (antes Fortis) | `AGS_BR` | 01-01-2000 a 20-09-2009 |
+| AIB | `A5G_IR` | 30-06-2005 a 23-09-2007 |
+| Alstom | `ALO_PA` | 22-09-2008 a 18-09-2011 |
+| Amadeus | `AMS_MC` | 24-09-2018 a 19-09-2021 |
+| ArcelorMittal | `MT_AS` | 24-09-2007 a 22-09-2013 |
+| Carrefour | `CA_PA` | 01-01-2000 a 18-09-2016 |
+| Ceconomy (antes Metro) | `CEC_DE` | 01-01-2000 a 17-09-2000 |
+| CRH | `CRH` | 21-09-2009 a 21-09-2014; 19-09-2016 a 17-09-2023 |
+| Crédit Agricole | `ACA_PA` | 20-09-2004 a 18-09-2011 |
+| E.ON | `EOAN_DE` | 01-01-2000 a 23-09-2018 |
+| Endesa | `ELE_MC` | 01-01-2000 a 09-10-2007 |
+| Flutter | `FLUT` | 30-11-2020 a 17-12-2023 |
+| Fresenius | `FRE_DE` | 21-09-2015 a 20-09-2020 |
+| Generali | `G_MI` | 01-01-2000 a 18-09-2016 |
+| Kering (antes PPR) | `KER_PA` | 01-01-2000 a 22-09-2002; 24-09-2018 a 22-06-2025 |
+| Kone | `KNEBV_HE` | 21-09-2020 a 18-09-2022 |
+| KPN | `KPN_AS` | 01-01-2000 a 23-09-2001 |
+| Linde | `LIN` | 24-09-2018 a 26-02-2023 |
+| Orange (antes France Télécom) | `ORA_PA` | 01-01-2000 a 20-09-2020 |
+| Pernod Ricard | `RI_PA` | 21-09-2020 a 21-09-2025 |
+| Philips | `PHIA_AS` | 01-01-2000 a 18-09-2022 |
+| Renault | `RNO_PA` | 20-07-2005 a 20-09-2009 |
+| Repsol | `REP_MC` | 01-01-2000 a 20-09-2015 |
+| RWE | `RWE_DE` | 01-01-2000 a 20-09-2015 |
+| Shell (por Royal Dutch) | `SHEL` | 01-01-2000 a 19-07-2005 |
+| Société Générale | `GLE_PA` | 01-01-2000 a 20-09-2020 |
+| Stellantis | `STLAM_MI` | 20-09-2021 a 21-09-2025 |
+| Telecom Italia | `TIT_MI` | 01-01-2000 a 17-06-2012 |
+| Telefónica | `TEF_MC` | 01-01-2000 a 20-09-2020 |
+| Unibail-Rodamco-Westfield | `URW_PA` | 08-02-2010 a 22-09-2019 |
+| Unilever | `UNA_AS` | 01-01-2000 a 29-11-2020 |
+| Universal Music Group | `UMG_AS` | 21-09-2021 a 19-12-2021 |
+| Vivendi | `VIV_PA` | 01-01-2000 a 20-09-2021 |
+| Volkswagen ordinaria | `VOW_DE` | 11-12-2000 a 19-09-2004; 10-10-2007 a 07-02-2010 |
+| Volkswagen preferente | `VOW3_DE` | 19-09-2011 a 20-09-2026 |
+| Vonovia | `VNA_DE` | 21-09-2020 a 17-09-2023 |
+| Wolters Kluwer | `WKL_AS` | 18-12-2023 a 20-09-2026 |
+
+### Antiguos miembros sin datos (12)
+
+Dejaron de cotizar y Yahoo no conserva sus precios. Harían falta LSEG, Bloomberg o Datastream.
+
+| Empresa | En el índice |
+|---|---|
+| ABN Amro | 01-01-2000 a 14-10-2007 |
+| Alcatel | 01-01-2000 a 21-09-2008 |
+| Aventis | 01-01-2000 a 27-07-2004 |
+| Canal+ (la antigua) | 14-02-2000 a 10-12-2000 |
+| Dresdner Bank | 01-01-2000 a 22-07-2001 |
+| Electrabel | 01-01-2000 a 17-09-2000 |
+| HypoVereinsbank | 01-01-2000 a 21-09-2003 |
+| Lafarge | 23-09-2002 a 23-09-2007 |
+| Mannesmann | 01-01-2000 a 13-02-2000 |
+| Sanpaolo IMI | 18-09-2000 a 01-01-2007 |
+| Suez (la anterior a 2008) | 01-01-2000 a 21-07-2008 |
+| TIM | 23-07-2001 a 29-06-2005 |
+
+Las fechas de entrada de los miembros más antiguos son el 01-01-2000 porque ahí empieza el registro, no porque entraran ese día. Las fuentes de cada cambio están en `papers/README.md`.
+
+## 6. Uso
+
+```python
+import qlib
+from qlib.data import D
+
+qlib.init(provider_uri="~/.qlib/qlib_data/eu_stock_data", region="us")
+
+# Todas las empresas, en continuo
+D.features(D.instruments("eurostoxx50_ever"), ["$close"], start_time="2000-01-01")
+
+# Solo los miembros de cada fecha
+D.features(D.instruments("eurostoxx50_pit"), ["$close"], start_time="2008-01-01")
+```
+
+## 7. Actualización
+
+```bash
+python scripts/build_extra_universes.py check           # comprueba los símbolos
+python scripts/build_extra_universes.py all             # futures, etf y stocks
+python scripts/check_extra_universes.py                 # revisa saltos y series incompletas
+```
+
+- Cada ejecución descarga el histórico completo. No hay modo incremental.
+- Si falla un símbolo, se conserva su última copia. Si falla más del 20 %, no se toca el dataset.
+- La versión anterior queda en una carpeta terminada en `.prev`.
+- **No está programada:** hay que lanzarla a mano.
+
+## 8. Otros universos
+
+Los datos de EE. UU. están en `us_data`, con otro proceso de actualización: ver `Instalacion_Entorno_Qlib.md`. El proyecto tiene además listas propias, como `sp500_liquid.txt`, y experimentos con criptomonedas. No se documentan aquí.
