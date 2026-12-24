@@ -71,3 +71,8 @@ work/estrategias/jev_phase0_out/
 work/crypto/output/sfm_v9_causal/
 work/estrategias/vol_gate_*validacion*.json
 work/estrategias/vol_gate_reverificacion.json
+
+# Entorno local / artefactos (no versionar)
+.venv/
+.site/
+tmp/
