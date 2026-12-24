@@ -13,18 +13,19 @@ md_intro = """# Cargar OHLCV de todas las coins desde Qlib
 
 Este notebook carga la serie de precios (Open/High/Low/Close/Volume) de **todas las coins** del universo crypto directamente desde el dataset **Qlib** (no desde CSV), usando `qlib.data.D.features()`.
 
-- **Datos:** `data/qlib` (formato binario Qlib `.bin`)
-- **Universo:** `data/qlib/instruments/crypto.txt`
+- **Datos:** `~/.qlib/qlib_data/crypto_data` (formato binario Qlib `.bin`)
+- **Universo:** `~/.qlib/qlib_data/crypto_data/instruments/crypto.txt`
 - **Campo por defecto muestra:** OHLCV (`$open`, `$high`, `$low`, `$close`, `$volume`)
 
 > Requiere el kernel Python del venv `qlib-venv` (donde está instalado `qlib`)."""
 
 md_init = """## 1. Inicializar Qlib
 
-Inicializamos Qlib contra el dataset `data/qlib` (mismo provider y región que usa `qlib_sfm_pipeline.v8.py`)."""
+Inicializamos Qlib contra el dataset `~/.qlib/qlib_data/crypto_data` (mismo provider y región que usa `qlib_sfm_pipeline.v8.py`)."""
 
 code_init = """from pathlib import Path
 
+import os
 import qlib
 from qlib.config import REG_US
 from qlib.data import D
@@ -32,13 +33,13 @@ from qlib.data import D
 # --- Resuelve el repo raíz (/opt/data/qlib) aunque el notebook se abra
 # desde el kernel en otra carpeta (p.ej. nbconvert, Jupyter Lab en otro dir)
 PROJECT_ROOT = Path.cwd()
-# Sube directorios si no estamos en la raíz del repo (presencia de data/qlib)
+# Sube directorios si no estamos en la raíz del repo (presencia de work/crypto)
 for _ in range(5):
-    if (PROJECT_ROOT / "data" / "qlib" / "instruments").is_dir():
+    if (PROJECT_ROOT / "work" / "crypto").is_dir():
         break
     PROJECT_ROOT = PROJECT_ROOT.parent
 
-PROVIDER_URI = PROJECT_ROOT / "data" / "qlib"   # mismo provider/región que el pipeline SFM v8
+PROVIDER_URI = Path(os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")))   # mismo provider/región que el pipeline SFM v8
 FIELDS = ["$open", "$high", "$low", "$close", "$volume"]
 
 qlib.init(provider_uri=str(PROVIDER_URI), region=REG_US, kernels=1)
@@ -48,7 +49,7 @@ md_universe = """## 2. Universo de coins
 
 Leemos el universo declarado desde `instruments/crypto.txt` (cada línea: `simbolo\\tfecha_inicio\\tfecha_fin`)."""
 
-code_universe = """instruments_path = PROJECT_ROOT / "data" / "qlib" / "instruments" / "crypto.txt"
+code_universe = """instruments_path = PROVIDER_URI / "instruments" / "crypto.txt"
 coins = []
 for line in instruments_path.read_text().splitlines():
     if line.strip() and not line.startswith("#"):

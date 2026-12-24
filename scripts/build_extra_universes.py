@@ -1,17 +1,20 @@
 #!/usr/bin/env python
-"""Universos extra para Qlib: futuros, ETFs europeos/globales y EURO STOXX 50 (con histórico).
+"""Universos extra para Qlib: futuros, ETFs europeos/globales y EURO STOXX 50 (con histórico) y criptomonedas.
 
 Uso (con el entorno qlib activado):
     python scripts/build_extra_universes.py check            # comprueba los símbolos en Yahoo
     python scripts/build_extra_universes.py futures          # construye un dataset
     python scripts/build_extra_universes.py etf stocks       # o varios
-    python scripts/build_extra_universes.py all              # los tres
+    python scripts/build_extra_universes.py crypto           # criptomonedas (ver build_crypto)
+    python scripts/build_extra_universes.py all              # los cuatro
 
 Cada dataset va en su propia carpeta, separada de us_data, porque cambian el
 calendario y la divisa. Para añadir o quitar símbolos, edita las tablas.
 """
 import argparse
+import os
 import shutil
+import subprocess
 import sys
 import time
 from datetime import date
@@ -288,6 +291,13 @@ DATASETS = {
 }
 
 
+# Criptomonedas: los datos no vienen de Yahoo, sino de los CSV que bajan los scripts de work/crypto
+REPO = Path(__file__).resolve().parents[1]
+CRYPTO_DIR = BASE / "crypto_data"
+CRYPTO_CSV = REPO / "scripts/crypto/csv_data/crypto_cryptocompare/ohlcv"
+COINS = ["btc", "eth", "sol", "xlm", "ada", "xrp", "doge", "link", "ltc"]
+
+
 # ---------------------------------------------------------------- descarga
 def fetch(symbol, retries=3):
     from yahooquery import Ticker
@@ -542,6 +552,46 @@ def build(kind):
     return True
 
 
+def build_crypto():
+    """Añade los días nuevos a los CSV (Coinbase) y los convierte a Qlib en crypto_data.
+
+    El histórico se recupera antes, una sola vez, con scripts/restore_crypto_history.py.
+    """
+    print(f"\n=== crypto: {len(COINS)} monedas")
+
+    def lengths():
+        files = {c: CRYPTO_CSV / f"{c}.csv" for c in COINS}
+        return {c: len(pd.read_csv(f)) if f.exists() else 0 for c, f in files.items()}
+
+    # Sin histórico no se sigue: se crearía un dataset de unos pocos días
+    short = {c: n for c, n in lengths().items() if n < 1000}
+    if short:
+        print("ERROR: falta el histórico de " + ", ".join(f"{c} ({n} días)" for c, n in short.items()))
+        print("  Recupéralo con: python scripts/restore_crypto_history.py")
+        print(f"  No se toca {CRYPTO_DIR}")
+        return False
+    env = {
+        **os.environ,
+        "CRYPTO_OHLCV_DIR": str(CRYPTO_CSV),
+        "CRYPTO_OHLCV_FILE_PATTERN": "{instrument_lower}.csv",
+        "CRYPTO_QLIB_OUTPUT_DIR": str(CRYPTO_DIR),
+    }
+    run = lambda name: subprocess.run([sys.executable, str(REPO / "work/crypto" / name)], env=env, cwd=REPO).returncode
+    if run("update_crypto_daily_coinbase.py"):
+        print("  AVISO: ha fallado la actualización de Coinbase; se usan los CSV que hay")
+    if run("convert_crypto_qlib.py"):
+        print("ERROR: ha fallado la conversión a Qlib")
+        return False
+    print(f"Dataset: {CRYPTO_DIR}")
+    for c in COINS:
+        days = pd.to_datetime(pd.read_csv(CRYPTO_CSV / f"{c}.csv", usecols=["date"])["date"], utc=True).dt.normalize()
+        gaps = (days.max() - days.min()).days + 1 - days.nunique()
+        old = (pd.Timestamp.now(tz="UTC").normalize() - days.max()).days
+        note = (f"  REVISAR: faltan {gaps} días" if gaps else "") + (f"  REVISAR: {old} días de retraso" if old > 2 else "")
+        print(f"  {c:<6}{days.min():%Y-%m-%d} a {days.max():%Y-%m-%d}  {len(days):>5} días{note}")
+    return True
+
+
 def check():
     """Compara el nombre esperado con el de Yahoo, y la divisa. No escribe nada."""
     from yahooquery import Ticker
@@ -568,12 +618,12 @@ def check():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", nargs="+", choices=[*DATASETS, "all", "check"])
+    ap.add_argument("what", nargs="+", choices=[*DATASETS, "crypto", "all", "check"])
     what = ap.parse_args().what
     if "check" in what:
         return 0 if check() else 1
-    kinds = list(DATASETS) if "all" in what else list(dict.fromkeys(what))
-    return 0 if all([build(k) for k in kinds]) else 1
+    kinds = [*DATASETS, "crypto"] if "all" in what else list(dict.fromkeys(what))
+    return 0 if all([build_crypto() if k == "crypto" else build(k) for k in kinds]) else 1
 
 
 if __name__ == "__main__":

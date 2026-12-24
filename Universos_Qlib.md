@@ -3,7 +3,8 @@
 Todos los universos del proyecto: qué contienen, para qué sirven, qué limitaciones tienen y cómo se actualizan. Los datos son diarios.
 
 - **Futuros, ETFs y EURO STOXX 50:** los construye `scripts/build_extra_universes.py` con datos de Yahoo. Cifras de la descarga del 24-12-2026.
-- **EE. UU. y criptomonedas:** ya existían. Se documentan a partir de los ficheros y notas del repo, con la fecha de cada cifra.
+- **Criptomonedas:** el mismo script las guarda en la misma estructura, a partir de los CSV de `work/crypto`.
+- **EE. UU.:** ya existía. Se documenta a partir de los ficheros y notas del repo, con la fecha de cada cifra.
 
 ## 1. Resumen
 
@@ -23,7 +24,7 @@ Todos los universos del proyecto: qué contienen, para qué sirven, qué limitac
 | | `sp150_smoke`, `sp80_smoke` | 150, 80 | Pruebas rápidas con poca memoria | No |
 | | `tech_giants_universe` | 3 | Apple, Microsoft y Meta | No |
 | | `all` | 13.122 (oct. 2026) | Todo el mercado, con microempresas | No |
-| `data/qlib` (en el repo) | `crypto`, `all` | 9 | Criptomonedas en dólares | Solo exploratorio |
+| `crypto_data` | `crypto`, `all` | 9 | Criptomonedas en dólares | Solo exploratorio |
 
 ## 2. Restricciones generales
 
@@ -381,9 +382,9 @@ Acciones estadounidenses desde el 31-12-1999, con precios de Yahoo. La referenci
 - **Última fecha:** en un backtest, termina unos días antes del final del calendario. Qlib necesita una sesión posterior.
 - **Huecos tras lunes o festivos:** los hubo en noviembre de 2026. Ver `Instalacion_Entorno_Qlib.md`, apartado 10.
 
-## 7. Criptomonedas (`data/qlib`)
+## 7. Criptomonedas (`crypto_data`)
 
-Nueve monedas en dólares, dentro del propio repo. **Los datos del repo llegan al 25-10-2026.**
+Nueve monedas en dólares, en `~/.qlib/qlib_data/crypto_data`. El histórico viene de CryptoCompare y los días nuevos, de Coinbase. La primera vez hay que recuperar el histórico: ver 9.5.
 
 | Símbolo | Moneda | Desde |
 |---|---|---|
@@ -412,7 +413,58 @@ Subconjuntos usados en los experimentos (`work/crypto/experiment_protocol.json`)
 - **Muy pocas para comparar entre ellas:** 9 como máximo, y menos cuanto más atrás.
 - **Cotizan todos los días**, fines de semana incluidos. No se pueden alinear sin más con acciones ni anualizar con 252 sesiones.
 - **Varias fuentes:** histórico de CryptoCompare y días nuevos de Coinbase, ambos en dólares. La alternativa de Binance usa USDT.
-- **La base Qlib es derivada.** Las correcciones se hacen en los CSV, nunca en `data/qlib`.
+- **El dataset se genera a partir de los CSV.** Las correcciones se hacen en ellos, nunca en `crypto_data`.
+- **Los CSV no están en git.** El histórico hasta el 25-10-2026 se puede recuperar del historial de git (ver 9.5).
+- **Los primeros años tienen precios erróneos** en origen, sin corregir: cierres a cero en XLM (2014 a febrero de 2016) y LTC (octubre de 2013), saltos imposibles en DOGE (2014 a marzo de 2016), BTC muy por debajo del mercado en febrero de 2014 y máximos disparatados en LINK (septiembre a noviembre de 2017). Empieza en 2018 o fíltralos.
+- **La carpeta antigua `data/qlib` ya no se usa.**
+
+### Dónde están los datos
+
+| Qué | Dónde |
+|---|---|
+| CSV, uno por moneda | `scripts/crypto/csv_data/crypto_cryptocompare/ohlcv/`, en el repo |
+| Dataset de Qlib | `~/.qlib/qlib_data/crypto_data` |
+
+`crypto_data` no existe hasta que se ejecuta la conversión. Si `ls` dice `No such file or directory`, lánzala desde la raíz del repo:
+
+```bash
+conda activate qlib
+python scripts/restore_crypto_history.py            # solo la primera vez
+python scripts/build_extra_universes.py crypto      # crea o actualiza crypto_data
+ls -l ~/.qlib/qlib_data/crypto_data                 # calendars, features, instruments
+python work/crypto/verificar_datos_crypto.py        # comprueba las nueve monedas
+```
+
+### Cargarlos en Qlib
+
+```python
+import qlib
+from qlib.constant import REG_US
+from qlib.data import D
+
+qlib.init(provider_uri="~/.qlib/qlib_data/crypto_data", region=REG_US, kernels=1)
+
+# Las nueve monedas
+df = D.features(
+    D.instruments("crypto"),
+    ["$open", "$high", "$low", "$close", "$volume"],
+    start_time="2018-01-01",
+)
+
+# Una columna por moneda
+cierres = df["$close"].unstack("instrument")
+
+# Solo bitcoin, con la rentabilidad diaria y la media de 20 días
+btc = D.features(
+    ["btc"],
+    ["$close", "$close/Ref($close, 1)-1", "Mean($close, 20)"],
+    start_time="2018-01-01",
+)
+```
+
+- **Símbolos en minúsculas:** bitcoin es `btc`, no `BTC-USD`.
+- **Rentabilidad anual:** anualiza con 365 días.
+- **Combinar con otros universos:** `qlib.init` abre una sola carpeta. Carga cada dataset en un proceso aparte, guarda los cierres y únelos por fecha con pandas.
 
 ## 8. Uso
 
@@ -429,7 +481,7 @@ D.features(D.instruments("eurostoxx50_ever"), ["$close"], start_time="2000-01-01
 D.features(D.instruments("eurostoxx50_pit"), ["$close"], start_time="2008-01-01")
 ```
 
-Para otro universo, cambia `provider_uri` y la lista. En criptomonedas, `provider_uri="data/qlib"` desde la raíz del repo.
+Para otro universo, cambia `provider_uri` y la lista. Para criptomonedas hay un ejemplo completo en el apartado 7.
 
 ## 9. Cómo actualizar cada universo
 
@@ -444,7 +496,8 @@ Todos los comandos se lanzan desde la raíz del repo, con el entorno activado (`
 | EE. UU.: precios e índices | `./scripts/update_us_qlib_daily.sh` | Martes a viernes |
 | EE. UU.: resincronización | `./scripts/update_us_qlib_rebuild.sh` | Sábados |
 | `sp500_liquid` y listas propias | A mano | Cuando cambies el criterio |
-| Criptomonedas | Dos scripts, ver 9.5 | Diaria |
+| Criptomonedas: histórico | `python scripts/restore_crypto_history.py` | Una sola vez, ver 9.5 |
+| Criptomonedas: días nuevos | `python scripts/build_extra_universes.py crypto` | Diaria |
 
 ### 9.1. Futuros, ETFs y EURO STOXX 50
 
@@ -453,8 +506,8 @@ python -u scripts/build_extra_universes.py all 2>&1 | tee scripts/logs/extra.log
 python scripts/check_extra_universes.py 2>/dev/null       # opcional: revisa saltos
 ```
 
-- `all` equivale a `futures etf stocks`. También se pueden lanzar por separado.
-- Siempre descarga el histórico completo. No hay modo incremental.
+- `all` equivale a `futures etf stocks crypto`. También se pueden lanzar por separado.
+- Futuros, ETFs y acciones descargan siempre el histórico completo. Las criptomonedas solo añaden los días nuevos (ver 9.5).
 - Si falla un símbolo, se conserva su última copia. Si falla más del 20 %, no se toca el dataset.
 - La versión anterior queda en una carpeta terminada en `.prev`.
 - Mira en la salida las líneas `AVISO` y `REVISAR`. Las `CORREGIDO` son normales.
@@ -509,22 +562,34 @@ Los precios sí se actualizan con el resto de `us_data`. Tras un `--full`, compr
 
 ### 9.5. Criptomonedas
 
-```bash
-export CRYPTO_OHLCV_DIR="scripts/crypto/csv_data/crypto_cryptocompare/ohlcv"
-export CRYPTO_OHLCV_FILE_PATTERN="{instrument_lower}.csv"
-export CRYPTO_QLIB_OUTPUT_DIR="data/qlib"
+**Paso 1. Recuperar el histórico (solo la primera vez en cada máquina).** No necesita clave ni conexión:
 
-python work/crypto/update_crypto_daily_coinbase.py    # añade los días nuevos a los CSV
-python work/crypto/convert_crypto_qlib.py             # regenera data/qlib
+```bash
+python scripts/restore_crypto_history.py
 ```
 
-- Hacen falta los CSV históricos, que no se guardan en git. Si no los tienes, descárgalos primero con `python work/crypto/download_crypto_cryptocompare.py`, que necesita una clave de CryptoCompare.
-- `work/crypto/run_daily_pipeline.sh` hace estos dos pasos y además **genera la señal y ejecuta la cartera simulada**. No lo uses si solo quieres actualizar datos.
-- Más detalle en `work/crypto/LEEME_DATOS_CRYPTO.md`.
+- Lee del historial de git (commit `6ddc4599`) las nueve monedas, desde su primer precio hasta el 25-10-2026, y escribe los CSV en `scripts/crypto/csv_data/crypto_cryptocompare/ohlcv/`.
+- No toca los CSV que ya tengan histórico.
+- `download_crypto_cryptocompare.py` bajaba esos mismos datos, pero necesita una clave de CryptoCompare, que ya no se puede usar.
 
-### 9.6. Automatizar futuros, ETFs y EURO STOXX 50
+**Paso 2. Crear o actualizar el dataset.** Es el único comando del día a día:
 
-No están programados. Esta línea de cron los actualiza de martes a sábado a las 7:10, después de EE. UU.:
+```bash
+python scripts/build_extra_universes.py crypto
+```
+
+- Añade los días nuevos desde Coinbase y lo convierte a Qlib en `crypto_data`.
+- Al final muestra desde y hasta cuándo llega cada moneda, y avisa si faltan días.
+- **Si falta el histórico, se detiene** y no toca el dataset.
+
+**Experimentos de `work/crypto`.** Leen de `crypto_data` sin configurar nada. Para usar otra carpeta, define `CRYPTO_QLIB_OUTPUT_DIR`.
+
+- **No uses `dump_coingecko_to_qlib.py`:** escribe los ficheros con un formato incorrecto y estropearía el dataset. Por eso sigue apuntando a la carpeta antigua.
+- `run_daily_pipeline.sh` actualiza los datos y además **genera la señal y ejecuta la cartera simulada**. No lo uses si solo quieres actualizar datos.
+
+### 9.6. Automatizar futuros, ETFs, EURO STOXX 50 y criptomonedas
+
+No están programados. Esta línea de cron actualiza los cuatro de martes a sábado a las 7:10, después de EE. UU.:
 
 ```cron
 10 7 * * 2-6 cd /opt/src/qlib && mkdir -p scripts/logs && flock -w 36000 /tmp/qlib_us_cron.lock $HOME/anaconda3/envs/qlib/bin/python -u scripts/build_extra_universes.py all >> scripts/logs/cron_extra.log 2>&1
@@ -535,8 +600,7 @@ Las rutas son las de `cryptows`. En el WSL de Windows, el repo está en `/mnt/e/
 ### Comprobar hasta qué fecha llegan los datos
 
 ```bash
-for d in futures_data eu_etf_data eu_stock_data us_data; do
+for d in futures_data eu_etf_data eu_stock_data crypto_data us_data; do
   echo "$d: $(tail -1 ~/.qlib/qlib_data/$d/calendars/day.txt)"
 done
-echo "crypto: $(tail -1 data/qlib/calendars/day.txt)"
 ```

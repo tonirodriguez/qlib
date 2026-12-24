@@ -4,14 +4,14 @@
 #
 # Flujo:
 #   1. Actualiza datos incrementales desde Coinbase (USD real, sin límite)
-#   2. Convierte CSVs a formato Qlib binario (data/qlib)
+#   2. Convierte CSVs a formato Qlib binario (~/.qlib/qlib_data/crypto_data)
 #   3. Genera señal diaria
 #   4. Ejecuta paper trading
 #   Guarda log con fecha
 #
 # IMPORTANTE:
 #   - Se usa Coinbase (no CoinGecko) para el incremental diario en USD real.
-#   - El dataset Qlib objetivo es data/qlib (UNO SOLO, consolidado desde genesis
+#   - El dataset Qlib objetivo es ~/.qlib/qlib_data/crypto_data (UNO SOLO, consolidado desde genesis
 #     CryptoCompare + incremental Coinbase). Se exporta CRYPTO_QLIB_OUTPUT_DIR.
 #
 # Uso manual:
@@ -30,8 +30,8 @@ PROJECT_DIR="${QLIB_PROJECT_DIR:-/opt/data/qlib}"
 PYTHON="${QLIB_PYTHON:-/opt/data/qlib-venv/bin/python}"
 LOG_DIR="${PROJECT_DIR}/work/crypto/output/sfm_v8/logs"
 
-# Dataset Qlib objetivo: UNO SOLO en data/qlib (consolidado desde genesis).
-export CRYPTO_QLIB_OUTPUT_DIR="${CRYPTO_QLIB_OUTPUT_DIR:-data/qlib}"
+# Dataset Qlib objetivo: UNO SOLO en ~/.qlib/qlib_data/crypto_data (consolidado desde genesis).
+export CRYPTO_QLIB_OUTPUT_DIR="${CRYPTO_QLIB_OUTPUT_DIR:-$HOME/.qlib/qlib_data/crypto_data}"
 # Directorio de CSVs por coin (fuente de verdad) para el conversor
 export CRYPTO_OHLCV_DIR="scripts/crypto/csv_data/crypto_cryptocompare/ohlcv"
 export CRYPTO_OHLCV_FILE_PATTERN="{instrument_lower}.csv"

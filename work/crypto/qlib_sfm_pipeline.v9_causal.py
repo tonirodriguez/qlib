@@ -94,7 +94,7 @@ try:
 except ImportError:
     HAS_OPTUNA = False
 
-# IMPORTANTE: en data/qlib los instrumentos estan en MINUSCULAS
+# IMPORTANTE: en crypto_data los instrumentos estan en MINUSCULAS
 # (verificado 2026-10-26 en instruments/crypto.txt: ada, btc, doge, eth,
 #  link, ltc, sol, xlm, xrp). El dataset cubre 2010-07-17 -> 2026-10-22.
 CRYPTOS = ["btc", "eth", "sol", "xlm", "ada", "xrp", "doge", "link", "ltc"]
@@ -148,10 +148,10 @@ def load_close(start_date=START_DATE, end_date=END_DATE) -> pd.DataFrame:
     from qlib.data import D
 
     # MISMAS variables que usa el pipeline v8 y sfm_daily_signal.py:
-    #   CRYPTO_QLIB_OUTPUT_DIR (default "data/qlib")
+    #   CRYPTO_QLIB_OUTPUT_DIR (default "~/.qlib/qlib_data/crypto_data")
     candidates = [
         os.environ.get("CRYPTO_QLIB_OUTPUT_DIR"),
-        "data/qlib",
+        os.path.expanduser("~/.qlib/qlib_data/crypto_data"),
         str(HERE / "data" / "qlib"),
         "work/crypto/data/qlib",
     ]
@@ -169,9 +169,9 @@ def load_close(start_date=START_DATE, end_date=END_DATE) -> pd.DataFrame:
             "No encuentro los datos crypto de qlib.\n"
             "  Se probaron: " + ", ".join(str(c) for c in candidates if c) + "\n"
             "  Define la variable (igual que v8):\n"
-            "      export CRYPTO_QLIB_OUTPUT_DIR=/ruta/a/data/qlib\n"
+            "      export CRYPTO_QLIB_OUTPUT_DIR=/ruta/a/crypto_data\n"
             "  Comprueba con:\n"
-            "      ls data/qlib/instruments/"
+            "      ls ~/.qlib/qlib_data/crypto_data/instruments/"
         )
     print(f"  provider_uri: {uri}")
     qlib.init(provider_uri=uri, region=REG_US, kernels=int(os.getenv("QLIB_KERNELS", "1")))

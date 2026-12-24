@@ -5,7 +5,7 @@ Lee las señales generadas por sfm_daily_signal.py y simula operaciones
 de compra/venta con capital ficticio, registrando resultados.
 
 DISEÑO:
-- Fuente de precios: datos locales de Qlib (data/qlib/) — sin límite de red
+- Fuente de precios: datos locales de Qlib (~/.qlib/qlib_data/crypto_data) — sin límite de red
 - Señal de entrada: signal_YYYY-MM-DD.json generado por sfm_daily_signal.py
 - Estrategia: COMPRAR la cripto con mejor score si confianza ALTA
 - Capital inicial: 10,000 USD ficticios
@@ -133,7 +133,7 @@ def get_latest_prices(cryptos):
     from qlib.config import REG_US
     from qlib.data import D
 
-    PROVIDER_URI = os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "data/qlib")
+    PROVIDER_URI = os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data"))
     qlib.init(provider_uri=PROVIDER_URI, region=REG_US, kernels=1)
 
     prices = {}

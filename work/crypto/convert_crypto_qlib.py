@@ -145,7 +145,7 @@ def normalize_instrument(instrument: str, instrument_case: str) -> str:
 def get_config() -> CryptoQlibConfig:
     frequency = env_value("CRYPTO_FREQUENCY", env_value("QLIB_FREQUENCY", "day"))
     universe = env_value("CRYPTO_UNIVERSE", env_value("QLIB_UNIVERSE", "crypto"))
-    output_dir = env_path("CRYPTO_QLIB_OUTPUT_DIR", env_value("QLIB_PROVIDER_URI", "data/qlib"))
+    output_dir = env_path("CRYPTO_QLIB_OUTPUT_DIR", env_value("QLIB_PROVIDER_URI", "~/.qlib/qlib_data/crypto_data"))
     legacy_field = env_value("CRYPTO_QLIB_FIELD", "")
     qlib_fields_default = legacy_field or ",".join(DEFAULT_QLIB_FIELDS)
 

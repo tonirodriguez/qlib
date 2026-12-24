@@ -2,7 +2,7 @@
 sfm_daily_signal.py — Genera señal diaria de trading usando el mejor modelo SFM v8.
 
 Flujo:
-  1. Carga los datos más recientes desde el dataset Qlib (data/qlib/)
+  1. Carga los datos más recientes desde el dataset Qlib (~/.qlib/qlib_data/crypto_data)
   2. Reconstruye los features (close, pct, ratio_5d, vol_20d, ma20_ratio, rango)
   3. Aplica denoising wavelet
   4. Escala con MinMaxScaler (-1, 1)
@@ -234,7 +234,7 @@ def main():
     print(f"{'='*55}")
     print(f"   🪙 {', '.join(c.upper() for c in cryptos)}")
 
-    qlib.init(provider_uri=os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "data/qlib"), region=REG_US, kernels=1)
+    qlib.init(provider_uri=os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")), region=REG_US, kernels=1)
 
     market_matrix, active_cryptos = load_and_build_features(cryptos, start_date)
     n_cryptos = len(active_cryptos)

@@ -15,6 +15,7 @@ Uso: python backtest_comparativo_500eur.py  (desde /opt/data/qlib con el venv ql
 """
 from __future__ import annotations
 
+import os
 import json
 import sys
 from pathlib import Path
@@ -159,7 +160,7 @@ def simular_v8(pred_map, df_close, start, end, regime_series=None):
 
 
 def main():
-    qlib.init(provider_uri=str(PROJECT_ROOT / "data" / "qlib"), region=REG_US, kernels=1)
+    qlib.init(provider_uri=os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")), region=REG_US, kernels=1)
     df_close = load_datos()
     model = load_model()
     lookback = MODEL_PARAMS["lookback"]

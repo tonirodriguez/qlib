@@ -14,6 +14,7 @@ Convierte 10000 EUR -> USD al inicio y USD -> EUR al final.
 
 from __future__ import annotations
 
+import os
 import json
 import sys
 from pathlib import Path
@@ -250,7 +251,7 @@ def load_model():
 
 
 def main():
-    qlib.init(provider_uri=str(PROJECT_ROOT / "data" / "qlib"), region=REG_US, kernels=1)
+    qlib.init(provider_uri=os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")), region=REG_US, kernels=1)
     df_close = load_closes()
     print(f"Datos: {df_close.index[0].date()} -> {df_close.index[-1].date()} ({len(df_close)} filas)")
     model = load_model()

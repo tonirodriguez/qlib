@@ -7,7 +7,7 @@ Cumple la alerta pendiente del checklist de produccion:
 Comprueba el estado de salud de la operativa diaria de SFM v8:
   1. FRESHNESS del pipeline: que el cron diario haya corrido recientemente
      (se detecta por un log de pipeline en output/sfm_v8/logs/ con fecha reciente).
-  2. FRESHNESS de datos: que la ultima fecha en data/qlib sea reciente
+  2. FRESHNESS de datos: que la ultima fecha en crypto_data sea reciente
      (no haya gap de datos).
   3. Estado del paper (posiciones/cash) - informe.
 
@@ -21,6 +21,7 @@ Uso:
 
 from __future__ import annotations
 
+import os
 import datetime as dt
 import json
 import sys
@@ -33,7 +34,7 @@ from notifications import send_message  # noqa: E402
 
 OUT_DIR = PROJECT_ROOT / "work" / "crypto" / "output" / "sfm_v8"
 LOGS_DIR = OUT_DIR / "logs"
-QLIB_DIR = PROJECT_ROOT / "data" / "qlib"
+QLIB_DIR = Path(os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")))
 STATE_FILE = OUT_DIR / "state_paper_trading.json"
 
 # Cuanto tiempo puede pasar sin pipeline antes de disparar alerta (horas)
@@ -58,7 +59,7 @@ def recent_pipeline_log(max_hours: float = MAX_PIPELINE_STALE_HOURS) -> bool:
 
 
 def data_freshness_days() -> int | None:
-    """Dias desde la ultima fecha en data/qlib con datos, o None si no se determina."""
+    """Dias desde la ultima fecha en crypto_data con datos, o None si no se determina."""
     inst_file = QLIB_DIR / "instruments" / "crypto.txt"
     if not inst_file.exists():
         return None
@@ -108,7 +109,7 @@ def check() -> dict:
         )
     if not data_ok:
         issues.append(
-            f"⚠️ DATOS OBSOLETOS: última fecha en data/qlib hace {data_days} días "
+            f"⚠️ DATOS OBSOLETOS: última fecha en {QLIB_DIR} hace {data_days} días "
             f"(máx permitido {MAX_DATA_STALE_DAYS}). Revisa update_crypto_daily_coinbase.py."
         )
     if state is None:
@@ -144,7 +145,7 @@ def build_message(diag: dict, force: bool = False) -> str | None:
         total_txt = diag["total_value"] if diag["total_value"] is not None else "n/d"
         lines.append(f"  Posiciones abiertas: {diag['n_positions']} | Cash: ${cash_txt} | Total: {total_txt}")
     data_txt = "al día" if diag["data_ok"] else f"STALE {diag['data_freshness_days']}d"
-    lines.append(f"  Dataset data/qlib: {data_txt}")
+    lines.append(f"  Dataset {QLIB_DIR}: {data_txt}")
     return "\n".join(lines)
 
 

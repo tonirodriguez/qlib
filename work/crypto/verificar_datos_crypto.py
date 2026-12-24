@@ -3,7 +3,7 @@
 Ejecutar en WSL:  conda run -n qlib python work/crypto/_verificar_datos.py
 
 Comprueba, en este orden:
-  1. Que data/qlib existe y tiene la estructura qlib.
+  1. Que ~/.qlib/qlib_data/crypto_data existe y tiene la estructura qlib.
   2. Que qlib.init funciona con esa ruta.
   3. Los nombres REALES de los instrumentos.
   4. Que D.features devuelve datos para cada moneda.
@@ -16,7 +16,8 @@ print(" VERIFICACION DE DATOS CRYPTO")
 print("=" * 74)
 
 # --- 1) estructura en disco ---
-cand = [os.environ.get("CRYPTO_QLIB_OUTPUT_DIR"), "data/qlib",
+cand = [os.environ.get("CRYPTO_QLIB_OUTPUT_DIR"),
+        os.path.expanduser("~/.qlib/qlib_data/crypto_data"),
         "work/crypto/data/qlib"]
 uri = None
 print("\n[1] Buscando el dataset")
@@ -30,7 +31,7 @@ for c in cand:
         uri = c
 if uri is None:
     print("\n  FALLO: no se encontro el dataset.")
-    print("  Define: export CRYPTO_QLIB_OUTPUT_DIR=/ruta/a/data/qlib")
+    print("  Define: export CRYPTO_QLIB_OUTPUT_DIR=/ruta/a/crypto_data")
     sys.exit(1)
 print(f"  -> usando: {uri}")
 

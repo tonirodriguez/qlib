@@ -127,7 +127,7 @@ if __name__ == "__main__":
     CRYPTOS = ['btc', 'eth', 'sol', 'xlm', 'ada'] 
     
     print("📁 Inicializando repositorio de datos binarios Qlib...")
-    qlib.init(provider_uri='/mnt/c/Users/trodriguez/src/agent_qlib/data/qlib', region=REG_US)
+    qlib.init(provider_uri=os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")), region=REG_US)
     
     print("📥 Cargando matrices desde el motor analítico...")
     # Extraemos todo el rango de datos disponibles

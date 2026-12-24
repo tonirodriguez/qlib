@@ -763,7 +763,7 @@ if __name__ == "__main__":
     DO_WALK_FORWARD = os.getenv("CRYPTO_DO_WALK_FORWARD", "1") == "1"
     OUTPUT_DIR = os.getenv("CRYPTO_MODEL_OUTPUT_DIR",
         os.path.join(os.path.dirname(os.path.abspath(__file__)), "output/sfm_v8"))
-    PROVIDER_URI = os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "data/qlib")
+    PROVIDER_URI = os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data"))
     START_DATE = os.getenv("CRYPTO_START_DATE", "2015-01-01")
     END_DATE = os.getenv("CRYPTO_END_DATE", pd.Timestamp.utcnow().strftime("%Y-%m-%d"))
 

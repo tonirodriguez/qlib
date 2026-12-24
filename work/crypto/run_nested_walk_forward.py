@@ -89,7 +89,7 @@ def run() -> dict[str, object]:
         ).split(",")
         if value.strip()
     ]
-    provider = env_path("CRYPTO_QLIB_OUTPUT_DIR", "data/qlib_crypto")
+    provider = env_path("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")
     output_dir = env_path("CRYPTO_NESTED_OUTPUT_DIR", "work/crypto/output/nested_walk_forward")
     output_dir.mkdir(parents=True, exist_ok=True)
     start_date = os.getenv("CRYPTO_START_DATE", "2023-08-11")

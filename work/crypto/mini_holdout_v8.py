@@ -21,6 +21,7 @@ Uso: <python> work/crypto/mini_holdout_v8.py
 
 from __future__ import annotations
 
+import os
 import json
 import sys
 from pathlib import Path
@@ -91,7 +92,7 @@ def _build_result(days_list, pred_list, df_close, cfg, name):
 def main():
     import qlib
     from qlib.config import REG_US
-    qlib.init(provider_uri=str(PROJECT_ROOT / "data" / "qlib"), region=REG_US, kernels=1)
+    qlib.init(provider_uri=os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")), region=REG_US, kernels=1)
 
     df_close = bt.load_closes()
     model = bt.load_model()

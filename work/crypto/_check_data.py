@@ -1,8 +1,9 @@
+import os
 import qlib
 from qlib.config import REG_US
 from qlib.data import D
 
-qlib.init(provider_uri="data/qlib_crypto", region=REG_US)
+qlib.init(provider_uri=os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")), region=REG_US)
 df = D.features(["btc"], ["$close"])
 print(f"BTC: {len(df)} filas")
 print(f"Index type: {type(df.index)}")

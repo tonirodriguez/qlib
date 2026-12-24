@@ -13,6 +13,7 @@ Asi se ve si la diferencia vs el training es por (1) los costes, o (2) el modo m
 
 from __future__ import annotations
 
+import os
 import json
 import sys
 from pathlib import Path
@@ -44,7 +45,7 @@ BINANCE_COSTS = {
 def main():
     from qlib.config import REG_US
     import qlib
-    qlib.init(provider_uri=str(PROJECT_ROOT / "data" / "qlib"), region=REG_US, kernels=1)
+    qlib.init(provider_uri=os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")), region=REG_US, kernels=1)
 
     df_close = bt.load_closes()
     model = bt.load_model()

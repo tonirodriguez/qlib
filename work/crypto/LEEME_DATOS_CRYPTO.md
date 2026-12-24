@@ -16,7 +16,7 @@ CryptoCompare (histórico génesis)         Coinbase (solo días nuevos, USD rea
         ▼                                        ▼
    CSVs por coin (OHLCV, USD)          CSVs por coin (se agregan días nuevos)
         │                                        │
-        └──────────────►  convert_crypto_qlib.py  ──►  dataset Qlib (data/qlib)
+        └──────────────►  convert_crypto_qlib.py  ──►  dataset Qlib (~/.qlib/qlib_data/crypto_data)
 ```
 
 - **Carga inicial:** `download_crypto_cryptocompare.py` (histórico completo, una vez o al regenerar).
@@ -32,11 +32,11 @@ CryptoCompare (histórico génesis)         Coinbase (solo días nuevos, USD rea
 |---|---|---|---|
 | **CSV por coin (fuente de verdad OHLCV)** | `scripts/crypto/csv_data/crypto_cryptocompare/ohlcv/{coin}.csv` | OHLCV diario desde génesis en USD | ❌ No (`*.csv` ign.) |
 | Manifest de los CSV | `scripts/crypto/csv_data/crypto_cryptocompare/ohlcv/manifest.json` | filas, fechas, SHA-256 | ✅ Sí |
-| **Base de datos Qlib (usa el pipeline SFM)** | `data/qlib/` | datos binarios Qlib (features / instruments / calendars) | ✅ Sí |
+| **Base de datos Qlib (usa el pipeline SFM)** | `~/.qlib/qlib_data/crypto_data/` | datos binarios Qlib (features / instruments / calendars) | ❌ No (fuera del repo) |
 | API key CryptoCompare | `/opt/data/qlib/.env` | `CRYPTOCOMPARE_API_KEY=...` | ❌ No (gitignore) |
 
 > **Regla clave:** la **fuente de verdad** son los **CSV por coin** (`crypto_cryptocompare/ohlcv/`).
-> La **base Qlib** (`data/qlib`) es un **derivado** que se regenera a partir
+> La **base Qlib** (`~/.qlib/qlib_data/crypto_data`) es un **derivado** que se regenera a partir
 > de los CSV. Nunca edites a mano la base Qlib; si hay que corregir, edita el CSV y regenera.
 
 ---
@@ -113,7 +113,7 @@ cd /opt/data/qlib
 bash work/crypto/run_daily_pipeline.sh
 ```
 
-> El orquestador exporta `CRYPTO_QLIB_OUTPUT_DIR=data/qlib` y
+> El orquestador exporta `CRYPTO_QLIB_OUTPUT_DIR=~/.qlib/qlib_data/crypto_data` y
 > `CRYPTO_OHLCV_DIR=scripts/crypto/csv_data/crypto_cryptocompare/ohlcv` antes de correr,
 > así todos los scripts apuntan al dataset nuevo sin tocar nada más.
 
@@ -169,11 +169,11 @@ cd /opt/data/qlib
 # 3) Convierte los CSVs a formato Qlib (dataset que usa el pipeline SFM v8)
 CRYPTO_OHLCV_DIR="scripts/crypto/csv_data/crypto_cryptocompare/ohlcv" \
 CRYPTO_OHLCV_FILE_PATTERN="{instrument_lower}.csv" \
-CRYPTO_QLIB_OUTPUT_DIR="data/qlib" \
+CRYPTO_QLIB_OUTPUT_DIR="$HOME/.qlib/qlib_data/crypto_data" \
 /opt/data/qlib-venv/bin/python work/crypto/convert_crypto_qlib.py
 ```
 
-**Salida:** dataset completo en `data/qlib/` con cada coin desde su génesis real:
+**Salida:** dataset completo en `~/.qlib/qlib_data/crypto_data/` con cada coin desde su génesis real:
 
 | Coin | Génesis (primer precio real) |
 |---|---:|
@@ -203,7 +203,7 @@ cd /opt/data/qlib && /opt/data/qlib-venv/bin/python -c "
 import qlib
 from qlib.config import REG_US
 from qlib.data import D
-qlib.init(provider_uri='data/qlib', region=REG_US, kernels=1)
+qlib.init(provider_uri='~/.qlib/qlib_data/crypto_data', region=REG_US, kernels=1)
 for c in ['btc','eth','sol','ada']:
     df = D.features([c], ['\$close'], start_time='2009-01-01', end_time='2026-12-31')
     s = df['\$close']; nz = s[s!=0]
@@ -223,5 +223,5 @@ for c in ['btc','eth','sol','ada']:
 | `work/crypto/update_crypto_daily_cryptocompare.py` | Actualización diaria incremental (CryptoCompare, USD literal, tope 100/mes) |
 | `work/crypto/convert_crypto_qlib.py` | Convierte CSVs → dataset Qlib |
 | `scripts/crypto/csv_data/crypto_cryptocompare/ohlcv/*.csv` | CSVs por coin (OHLCV, USD) — **no se commitean** (`*.csv` ignorado) |
-| `data/qlib/` | Dataset Qlib generado (sí se commitea) |
+| `~/.qlib/qlib_data/crypto_data/` | Dataset Qlib generado (fuera del repo, no se commitea) |
 | `.env` | API key CryptoCompare — **no se commitea** |

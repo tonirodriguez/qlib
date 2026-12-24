@@ -11,6 +11,7 @@ Mejoras respecto a v2:
   - Visualización de resultados del estudio
 """
 
+import os
 import os, pickle, warnings, json, time
 import numpy as np
 import pandas as pd
@@ -434,7 +435,7 @@ if __name__ == "__main__":
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     # ── Inicializar Qlib ──
-    qlib.init(provider_uri='/mnt/e/src/agent_qlib/data/qlib', region=REG_US)
+    qlib.init(provider_uri=os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")), region=REG_US)
 
     # ── Carga única de datos ──
     print("\n📥 Cargando datos desde Qlib...")

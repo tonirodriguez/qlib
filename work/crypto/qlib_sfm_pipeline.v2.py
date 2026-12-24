@@ -10,6 +10,7 @@ Mejoras respecto a v1:
   - Cómputo de señal de trading (predicción direccional)
 """
 
+import os
 import os, pickle, warnings
 import numpy as np
 import pandas as pd
@@ -308,7 +309,7 @@ if __name__ == "__main__":
     print("=" * 60)
 
     # ── Inicializar Qlib ──
-    qlib.init(provider_uri='/mnt/e/src/agent_qlib/data/qlib', region=REG_US)
+    qlib.init(provider_uri=os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")), region=REG_US)
 
     # ── Carga + denoising ──
     print("\n📥 Cargando datos y aplicando filtrado...")

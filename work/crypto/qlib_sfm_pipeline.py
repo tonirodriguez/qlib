@@ -151,7 +151,7 @@ if __name__ == "__main__":
     
     # Paso 4.1: Inicializar Qlib apuntando a tu repositorio binario
     print("📁 Inicializando repositorio de datos binarios Qlib...")
-    qlib.init(provider_uri='/mnt/c/Users/trodriguez/src/agent_qlib/data/qlib', region=REG_US)
+    qlib.init(provider_uri=os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")), region=REG_US)
     
     # Paso 4.2: Extraer datos mediante el Handler nativo
     print("📥 Cargando y calculando expresiones matemáticas desde Qlib...")

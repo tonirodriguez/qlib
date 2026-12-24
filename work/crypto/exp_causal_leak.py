@@ -18,6 +18,7 @@ Uso: python exp_causal_leak.py [A B C]
 
 from __future__ import annotations
 
+import os
 import json
 import sys
 import time
@@ -142,7 +143,7 @@ def denoise_causal(mat, window=80, margin=10):
 
 # ── FEATURES ───────────────────────────────────────────────────────────
 def load_raw(cryptos, start_date, end_date):
-    qlib.init(provider_uri="data/qlib", region=REG_US, kernels=1)
+    qlib.init(provider_uri=os.path.expanduser(os.getenv("CRYPTO_QLIB_OUTPUT_DIR", "~/.qlib/qlib_data/crypto_data")), region=REG_US, kernels=1)
     close = {}
     for c in cryptos:
         df = D.features([c], ["$close"], start_time="2014-10-01", end_time=end_date)
