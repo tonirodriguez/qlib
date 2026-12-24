@@ -26,7 +26,7 @@ END = "2026-08-01"
 # Ventanas de momentum a probar (días)
 MOM_WINDOWS = [20, 60, 120, 250]
 
-print("Cargando cierres del universo tech_giants...")
+print(f"Cargando cierres del universo {INSTRUMENTS}...")
 from qlib.data import D as _D
 # Resolver el universo a la lista de tickers
 inst_pool = _D.instruments(INSTRUMENTS)
