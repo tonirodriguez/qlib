@@ -27,6 +27,7 @@ FOREVER = "2099-12-31"
 ALWAYS = [(None, FOREVER)]
 
 # Futuros: contrato continuo de Yahoo.  símbolo | grupo | nombre
+# El cacao es un ETC (COCO.L, desde 2009): Yahoo no da histórico de CC=F.
 FUTURES = """
 ES=F|equity|E-mini S&P 500
 NQ=F|equity|E-mini Nasdaq 100
@@ -56,7 +57,7 @@ ZL=F|agri|Aceite de soja
 CT=F|agri|Algodón
 KC=F|agri|Café
 SB=F|agri|Azúcar
-CC=F|agri|Cacao
+COCO.L|agri|Cacao (ETC WisdomTree)
 LE=F|agri|Ganado vivo
 GF=F|agri|Ganado de engorde
 HE=F|agri|Cerdo magro
@@ -115,54 +116,102 @@ EUNA.DE|global|Bonos globales (cubierto a EUR)
 # EURO STOXX 50.  Símbolos de Yahoo; los que empiezan por * ya no cotizan y no
 # tienen datos en Yahoo, pero se guardan para saber qué falta en cada fecha.
 #
-# Composición documentada (fecha = primer día efectivo):
-#   2000-01-01 a 2009-12-31: tesis SSE 2010 (tablas XII y XIII) e IESE DI-0583-E (tabla 8)
-#   2025-09-22 en adelante:  composición de ese día y revisión del 2026-09-21
-# El tramo 2010-01-01 a 2025-09-21 NO está documentado: para completarlo, añade
-# a PERIODS sus cambios. Se comprueba que haya 50 miembros tras cada uno.
-PERIODS = [
-    dict(
-        start="2000-01-01",
-        end="2009-12-31",
-        members="""ABN*,AD.AS,AGN.AS,AI.PA,Alcatel*,ALV.DE,AXA=CS.PA,Aventis*,BAS.DE,BAYN.DE,BBVA.MC,
-            BNP.PA,CA.PA,DBK.DE,Dresdner*,DTE.DE,ELE.MC,Electrabel*,ENI.MI,EOAN.DE,Fortis=AGS.BR,G.MI,
-            GLE.PA,HypoVereinsbank*,INGA.AS,KPN.AS,Kering=KER.PA,Mannesmann*,Daimler=MBG.DE,MC.PA,Metro*,
-            MUV2.DE,NOKIA.HE,OR.PA,Orange=ORA.PA,PHIA.AS,REP.MC,RoyalDutch*,RWE.DE,SAN.MC,SAN.PA,SGO.PA,
-            SIE.DE,Suez*,TEF.MC,TIT.MI,TTE.PA,UCG.MI,UNA.AS,VIV.PA""",
-        changes="""
-            2000-02-14|Mannesmann*|CanalPlus*
-            2000-03-20|SGO.PA|ENEL.MI
-            2000-09-18|Electrabel*,Metro*|BN.PA,SanPaoloIMI*
-            2000-12-11|CanalPlus*|VOW.DE
-            2001-07-23|Dresdner*|TIM*
-            2001-09-24|KPN.AS|SGO.PA
-            2002-09-23|KER.PA|Lafarge*
-            2003-09-22|HypoVereinsbank*|IBE.MC
-            2004-07-28|Aventis*|SAP.DE
-            2004-09-20|VOW.DE|ACA.PA
-            2005-06-30|TIM*|A5G.IR
-            2005-07-20|RoyalDutch*|RNO.PA
-            2007-01-02|SanPaoloIMI*|ISP.MI
-            2007-09-24|Lafarge*,AD.AS,A5G.IR|MT.AS,DG.PA,SU.PA
-            2007-10-10|ELE.MC|VOW.DE
-            2007-10-15|ABN*|DB1.DE
-            2008-07-22|Suez*|ENGI.PA
-            2008-09-22|Alcatel*|ALO.PA
-            2009-09-21|RNO.PA,AGS.BR|CRH*,ABI.BR""",
-    ),
-    dict(
-        start="2025-09-22",
-        end=FOREVER,
-        members="""ADS.DE,ADYEN.AS,AD.AS,AI.PA,AIR.PA,ALV.DE,ABI.BR,ARGX.BR,ASML.AS,CS.PA,BAS.DE,BAYN.DE,
-            BBVA.MC,SAN.MC,BMW.DE,BNP.PA,BN.PA,DBK.DE,DB1.DE,DHL.DE,DTE.DE,ENEL.MI,ENI.MI,EL.PA,RACE.MI,
-            RMS.PA,IBE.MC,ITX.MC,IFX.DE,INGA.AS,ISP.MI,OR.PA,MC.PA,MBG.DE,MUV2.DE,NDA-FI.HE,PRX.AS,RHM.DE,
-            SAF.PA,SGO.PA,SAN.PA,SAP.DE,SU.PA,SIE.DE,ENR.DE,TTE.PA,DG.PA,UCG.MI,VOW3.DE,WKL.AS""",
-        changes="""
-            2026-09-21|VOW3.DE,WKL.AS|NOKIA.HE,ENGI.PA""",
-    ),
-]
-# Exmiembros de 2010-2025 conocidos, sin fechas documentadas (lista incompleta)
-EX_MEMBERS = "AMS.MC,FRE.DE,VNA.DE,KNEBV.HE,STLAM.MI,RI.PA"
+# Composición documentada desde el 2000-01-01 (fecha = primer día efectivo).
+# Fuentes, cambio a cambio: papers/README.md
+# En cada revisión (septiembre, a veces antes) añade aquí la línea: fecha|salen|entran
+STOXX_START = "2000-01-01"
+STOXX_MEMBERS = """ABN*,AD.AS,AGN.AS,AI.PA,Alcatel*,ALV.DE,AXA=CS.PA,Aventis*,BAS.DE,BAYN.DE,BBVA.MC,
+    BNP.PA,CA.PA,DBK.DE,Dresdner*,DTE.DE,ELE.MC,Electrabel*,ENI.MI,EOAN.DE,Fortis=AGS.BR,G.MI,
+    GLE.PA,HypoVereinsbank*,INGA.AS,KPN.AS,Kering=KER.PA,Mannesmann*,Daimler=MBG.DE,MC.PA,Metro*,
+    MUV2.DE,NOKIA.HE,OR.PA,Orange=ORA.PA,PHIA.AS,REP.MC,RoyalDutch*,RWE.DE,SAN.MC,SAN.PA,SGO.PA,
+    SIE.DE,Suez*,TEF.MC,TIT.MI,TTE.PA,UCG.MI,UNA.AS,VIV.PA"""
+STOXX_CHANGES = """
+    2000-02-14|Mannesmann*|CanalPlus*
+    2000-03-20|SGO.PA|ENEL.MI
+    2000-09-18|Electrabel*,Metro*|BN.PA,SanPaoloIMI*
+    2000-12-11|CanalPlus*|VOW.DE
+    2001-07-23|Dresdner*|TIM*
+    2001-09-24|KPN.AS|SGO.PA
+    2002-09-23|KER.PA|Lafarge*
+    2003-09-22|HypoVereinsbank*|IBE.MC
+    2004-07-28|Aventis*|SAP.DE
+    2004-09-20|VOW.DE|ACA.PA
+    2005-06-30|TIM*|A5G.IR
+    2005-07-20|RoyalDutch*|RNO.PA
+    2007-01-02|SanPaoloIMI*|ISP.MI
+    2007-09-24|Lafarge*,AD.AS,A5G.IR|MT.AS,DG.PA,SU.PA
+    2007-10-10|ELE.MC|VOW.DE
+    2007-10-15|ABN*|DB1.DE
+    2008-07-22|Suez*|ENGI.PA
+    2008-09-22|Alcatel*|ALO.PA
+    2009-09-21|RNO.PA,AGS.BR|CRH*,ABI.BR
+    2010-02-08|VOW.DE|URW.PA
+    2010-09-20|AGN.AS|BMW.DE
+    2011-09-19|ALO.PA,ACA.PA|VOW3.DE,ITX.MC
+    2012-06-18|DB1.DE,TIT.MI|ASML.AS,EL.PA
+    2013-03-18|NOKIA.HE|AIR.PA
+    2013-09-23|MT.AS|DHL.DE
+    2014-09-22|CRH*|NOKIA.HE
+    2015-09-21|REP.MC,RWE.DE|FRE.DE,SAF.PA
+    2016-09-19|G.MI,UCG.MI,CA.PA|ADS.DE,AD.AS,CRH*
+    2018-09-24|SGO.PA,EOAN.DE,DBK.DE|AMS.MC,KER.PA,Linde*
+    2019-09-23|URW.PA|DB1.DE
+    2020-09-21|TEF.MC,BBVA.MC,ORA.PA,GLE.PA,FRE.DE|ADYEN.AS,PRX.AS,VNA.DE,KNEBV.HE,RI.PA
+    2020-11-30|UNA.AS|Flutter*
+    2021-03-22|NOKIA.HE|IFX.DE
+    2021-09-20|AMS.MC,ENGI.PA|BBVA.MC,STLAM.MI
+    2021-09-21|VIV.PA|UMG.AS
+    2021-12-20|UMG.AS|RMS.PA
+    2022-09-19|KNEBV.HE,PHIA.AS|NDA-FI.HE,NOKIA.HE
+    2023-02-27|Linde*|UCG.MI
+    2023-09-18|VNA.DE,CRH*|RACE.MI,SGO.PA
+    2023-12-18|Flutter*|WKL.AS
+    2025-06-23|KER.PA|RHM.DE
+    2025-09-22|NOKIA.HE,RI.PA,STLAM.MI|ARGX.BR,DBK.DE,ENR.DE
+    2026-09-21|VOW3.DE,WKL.AS|NOKIA.HE,ENGI.PA
+"""
+
+
+# Correcciones a datos de Yahoo, revisadas una a una el 2026-12-24.  símbolo | tipo | fecha | motivo
+#   start: descarta lo anterior a esa fecha        drop: descarta esa sesión
+#   half:  split 2:1 sin aplicar antes de la fecha level: anula el salto de esa fecha
+#   double: precios anteriores a la mitad, con los dividendos sin dividir
+#   ok:    movimiento real, no se avisa de él
+# drop, half, double y level solo actúan si el salto sigue ahí, por si Yahoo lo corrige.
+FIXES = """
+6J=F|drop|2001-12-17|cierre diez veces menor, un solo día
+PL=F|start|2000-04-27|precios incoherentes en las primeras sesiones
+KPN.AS|drop|1999-12-31|cierre a la mitad, un solo día
+FRE.DE|start|2001-06-11|serie anterior incoherente
+ASML.AS|start|2000-01-03|serie anterior a otra escala
+ULVR.L|start|1999-05-05|saltos en los primeros meses
+PHIA.AS|start|1995-08-01|serie anterior a otra escala
+DB1.DE|start|2001-06-01|serie anterior a otra escala
+1BR1.F|double|2013-05-03|precios anteriores a la mitad
+DB1.DE|half|2007-06-11|split 2:1 sin aplicar
+VIV.PA|level|2024-12-09|escisión de Canal+, Havas y Louis Hachette
+VIV.PA|level|2024-12-16|escisión de Canal+, Havas y Louis Hachette
+CL=F|ok|2020-04-21|tras el precio negativo del día 20
+NG=F|ok|2022-01-27|vencimiento
+NG=F|ok|2026-01-29|vencimiento
+VOW.DE|ok|2008-10-27|compra de Porsche
+EXV5.DE|ok|2008-10-27|arrastrado por Volkswagen
+EXV5.DE|ok|2008-10-28|arrastrado por Volkswagen
+AGS.BR|ok|2008-10-14|vuelta a cotizar de Fortis
+A5G.IR|ok|2009-01-19|crisis bancaria irlandesa
+A5G.IR|ok|2011-04-05|crisis bancaria irlandesa
+ARGX.BR|ok|2017-12-11|resultados clínicos
+"""
+
+
+# Histórico anterior tomado de otro listado de la misma empresa, reescalado para empalmar.
+# símbolo | listado alternativo | divisa a la que está el alternativo (cambio de Yahoo)
+# El volumen de ese tramo queda vacío: el de otra bolsa no es comparable.
+BACKFILL = """
+AD.AS|AHOD.F|
+URW.PA|1BR1.F|
+UNA.AS|ULVR.L|EURGBP=X
+"""
 
 
 def _names(text):
@@ -170,22 +219,22 @@ def _names(text):
 
 
 def stoxx_history():
-    """{símbolo: [(entrada, salida), ...]} según PERIODS."""
+    """{símbolo: [(entrada, salida), ...]}. Comprueba que siempre haya 50 miembros."""
     hist = {}
-    for p in PERIODS:
-        now = {m: p["start"] for m in _names(p["members"])}
-        assert len(now) == 50, f"{p['start']}: {len(now)} miembros"
-        for line in p["changes"].strip().splitlines():
-            day, out, new = [x.strip() for x in line.split("|")]
-            eve = str((pd.Timestamp(day) - pd.Timedelta(days=1)).date())
-            for m in _names(out):
-                hist.setdefault(m, []).append((now.pop(m), eve))
-            for m in _names(new):
-                assert m not in now, f"{day}: {m} ya estaba"
-                now[m] = day
-            assert len(now) == 50, f"{day}: {len(now)} miembros"
-        for m, start in now.items():
-            hist.setdefault(m, []).append((start, p["end"]))
+    now = {m: STOXX_START for m in _names(STOXX_MEMBERS)}
+    assert len(now) == 50, f"{STOXX_START}: {len(now)} miembros"
+    for line in STOXX_CHANGES.strip().splitlines():
+        day, out, new = [x.strip() for x in line.split("|")]
+        eve = str((pd.Timestamp(day) - pd.Timedelta(days=1)).date())
+        for m in _names(out):
+            assert m in now, f"{day}: {m} no estaba"
+            hist.setdefault(m, []).append((now.pop(m), eve))
+        for m in _names(new):
+            assert m not in now, f"{day}: {m} ya estaba"
+            now[m] = day
+        assert len(now) == 50, f"{day}: {len(now)} miembros"
+    for m, start in now.items():
+        hist.setdefault(m, []).append((start, FOREVER))
     return hist
 
 
@@ -200,14 +249,12 @@ def load_universe(kind):
     out = []
     if kind == "stocks":
         hist = stoxx_history()
-        for y in dict.fromkeys(list(hist) + _names(EX_MEMBERS)):
+        for y in hist:
             if y.endswith("*"):
                 continue
-            groups = {"eurostoxx50_ever": ALWAYS}
-            if y in hist:
-                groups["eurostoxx50_pit"] = hist[y]
-                if hist[y][-1][1] == FOREVER:
-                    groups["eurostoxx50"] = ALWAYS
+            groups = {"eurostoxx50_ever": ALWAYS, "eurostoxx50_pit": hist[y]}
+            if hist[y][-1][1] == FOREVER:
+                groups["eurostoxx50"] = ALWAYS
             out.append(dict(yahoo=y, name="", groups=groups))
     else:
         text, prefix = (FUTURES, "fut_") if kind == "futures" else (ETFS, "etf_")
@@ -267,14 +314,101 @@ def clean(df, today=None):
     return df[["date"] + FIELDS].reset_index(drop=True), n_bad
 
 
+def _rescale(df, i, k):
+    """Multiplica por k los precios anteriores a la fila i."""
+    before = df.index < i
+    df.loc[before, ["open", "high", "low", "close", "factor"]] *= k
+    df.loc[before, "volume"] /= k
+
+
+def _undouble(df, i):
+    """Dobla los precios anteriores a la fila i y reduce a la mitad el peso de sus dividendos."""
+    f = df["factor"].to_numpy(float)
+    keep = np.ones(len(f))
+    keep[1 : i + 1] = 1 - (1 - f[:i] / f[1 : i + 1]) / 2
+    new = f.copy()
+    new[:i] = f[i] * np.cumprod(keep[1 : i + 1][::-1])[::-1]
+    scale = 2 * new / f
+    scale[i:] = 1
+    for c in ["open", "high", "low", "close"]:
+        df[c] = df[c] * scale
+    df["volume"] = df["volume"] / scale
+    df["factor"] = new
+
+
+def repair(df, symbol):
+    """Corrige dividendos falsos (automático) y los casos de FIXES. Se puede repetir sin efecto."""
+    df, notes = df.copy(), []
+    # Dividendo falso: el factor salta, pero el precio sin ajustar apenas se mueve
+    step = df["factor"] / df["factor"].shift()
+    raw = (df["close"] / df["factor"]).pct_change()
+    for i in df.index[((step > 1.25) | (step < 0.8)) & (raw.abs() < 0.2)]:
+        _rescale(df, i, step[i])
+        notes.append(f"{df['date'][i]:%Y-%m-%d} dividendo falso")
+    for sym, kind, day, why in _rows(FIXES, 4):
+        if sym != symbol or kind == "ok":
+            continue
+        if kind == "start":
+            if df["date"].iloc[0] < pd.Timestamp(day):
+                df = df[df["date"] >= day].reset_index(drop=True)
+                notes.append(f"{day} inicio: {why}")
+            continue
+        hit = df.index[df["date"] == day]
+        if not len(hit) or hit[0] == 0:
+            continue
+        i = hit[0]
+        ratio = df["close"][i] / df["close"][i - 1]
+        if abs(ratio - 1) < 0.35:
+            continue
+        if kind == "drop":
+            df = df.drop(index=i).reset_index(drop=True)
+        elif kind == "double":
+            _undouble(df, i)
+        else:
+            _rescale(df, i, 0.5 if kind == "half" else ratio)
+        notes.append(f"{day} {why}")
+    df["change"] = df["close"].pct_change()
+    return df, notes
+
+
+def backfill(df, alt_symbol, fx_symbol):
+    """Añade a df el tramo anterior de otro listado, empalmado en las primeras sesiones comunes."""
+    alt = repair(clean(fetch(alt_symbol))[0], alt_symbol)[0].set_index("date")
+    alt["raw"] = alt["close"] / alt["factor"]
+    prices = ["open", "high", "low", "close", "raw"]
+    if fx_symbol:
+        fx = clean(fetch(fx_symbol))[0].set_index("date")["close"]
+        alt = alt[alt.index >= fx.index[0]]
+        alt[prices] = alt[prices].div(fx.reindex(alt.index, method="ffill"), axis=0)
+    main = df.set_index("date")
+    common = main.index.intersection(alt.index)[:20]
+    if len(common) < 10:
+        raise RuntimeError("no hay sesiones comunes suficientes")
+    k = (main["close"] / alt["close"])[common].median()
+    k_raw = (main["close"] / main["factor"] / alt["raw"])[common].median()
+    old = alt[alt.index < main.index[0]].copy()
+    old[prices[:4]] *= k
+    old["factor"] = old["close"] / (old["raw"] * k_raw)
+    old["volume"] = np.nan
+    out = pd.concat([old[FIELDS], main[FIELDS]]).reset_index()
+    out["change"] = out["close"].pct_change()
+    return out
+
+
 def get_data(rec, cache_dir):
     """Descarga un símbolo. Si falla o llega recortado, usa la última copia local."""
     path = cache_dir / f"{rec['code']}.csv"
-    old = pd.read_csv(path, parse_dates=["date"]) if path.exists() else None
+    old = repair(pd.read_csv(path, parse_dates=["date"]), rec["yahoo"])[0] if path.exists() else None
     try:
         new, n_bad = clean(fetch(rec["yahoo"]))
         if new.empty:
             raise RuntimeError("sin sesiones válidas")
+        new, notes = repair(new, rec["yahoo"])
+        for sym, alt, fx in _rows(BACKFILL, 3):
+            if sym == rec["yahoo"]:
+                first = new["date"].iloc[0]
+                new = backfill(new, alt, fx)
+                notes.append(f"antes de {first:%Y-%m-%d}, datos de {alt} desde {new['date'].iloc[0]:%Y-%m-%d}")
         if old is not None and len(new) < 0.9 * len(old):
             raise RuntimeError(f"histórico recortado ({len(new)} filas, antes {len(old)})")
     except Exception as e:
@@ -282,6 +416,8 @@ def get_data(rec, cache_dir):
         return old
     if n_bad:
         print(f"  AVISO {rec['yahoo']}: {n_bad} sesiones con precio <= 0 descartadas")
+    if notes:
+        print(f"  CORREGIDO {rec['yahoo']}: " + "; ".join(notes))
     new.to_csv(path, index=False)
     return new
 
@@ -338,6 +474,15 @@ def build(kind):
         if df is not None:
             data[r["code"]] = df
         time.sleep(0.5)
+    if kind == "futures":
+        # Los sustitutos (sin "=F") no añaden sesiones: usan el calendario de los futuros
+        days = set().union(*[set(data[r["code"]]["date"]) for r in recs if r["yahoo"].endswith("=F") and r["code"] in data])
+        for r in recs:
+            if not r["yahoo"].endswith("=F") and r["code"] in data:
+                df = data[r["code"]]
+                df = df[df["date"].isin(days)].reset_index(drop=True)
+                df["change"] = df["close"].pct_change()
+                data[r["code"]] = df
     if len(data) < 0.8 * len(recs):
         print(f"ERROR: solo {len(data)} de {len(recs)} símbolos tienen datos. No se toca {cfg['dir']}")
         return False
@@ -348,7 +493,7 @@ def build(kind):
         print(f"  {name:<18}{len({c for c, _, _ in rows}):>4} instrumentos")
     if kind == "stocks":
         print("  Miembros del índice con datos (de 50), a cierre de año:")
-        years = [pd.Timestamp(y, 12, 31) for y in range(2000, cal[-1].year) if not 2010 <= y <= 2024]
+        years = [pd.Timestamp(y, 12, 31) for y in range(2000, cal[-1].year)]
         for d in years + [cal[-1]]:
             print(f"    {d:%Y-%m-%d}: {sum(a <= d <= b + pd.Timedelta(days=4) for _, a, b in lists['eurostoxx50_pit'])}")
     for r in recs:
@@ -357,7 +502,8 @@ def build(kind):
             continue
         if (cal[-1] - df["date"].iloc[-1]).days > 7:
             print(f"  REVISAR {r['yahoo']}: su última sesión es {df['date'].iloc[-1]:%Y-%m-%d}")
-        jumps = df.loc[df["change"].abs() > 0.4, "date"]
+        known = [pd.Timestamp(d) for sym, k, d, _ in _rows(FIXES, 4) if sym == r["yahoo"] and k == "ok"]
+        jumps = df.loc[(df["change"].abs() > 0.4) & ~df["date"].isin(known), "date"]
         if len(jumps):
             print(f"  REVISAR {r['yahoo']}: {len(jumps)} saltos de más del 40 % (último {jumps.iloc[-1]:%Y-%m-%d})")
     return True
