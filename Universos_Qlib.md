@@ -1,6 +1,9 @@
 # Universos de datos en Qlib
 
-Futuros, ETFs europeos y globales, y EURO STOXX 50. Los construye `scripts/build_extra_universes.py` con datos diarios de Yahoo Finance. Las cifras son de la descarga del 24-12-2026, con datos hasta el 23-12-2026.
+Todos los universos del proyecto: qué contienen, para qué sirven, qué limitaciones tienen y cómo se actualizan. Los datos son diarios.
+
+- **Futuros, ETFs y EURO STOXX 50:** los construye `scripts/build_extra_universes.py` con datos de Yahoo. Cifras de la descarga del 24-12-2026.
+- **EE. UU. y criptomonedas:** ya existían. Se documentan a partir de los ficheros y notas del repo, con la fecha de cada cifra.
 
 ## 1. Resumen
 
@@ -14,8 +17,17 @@ Futuros, ETFs europeos y globales, y EURO STOXX 50. Los construye `scripts/build
 | `eu_stock_data` | `eurostoxx50_pit` | 88 | En cada fecha, solo los miembros de ese día | **Sí: es la que hay que usar** |
 | | `eurostoxx50_ever` | 88 | Todas las que han pasado por el índice desde 2000, en continuo | Solo para analizar y entrenar |
 | | `eurostoxx50` | 50 | Las 50 actuales, con todo su histórico | Solo para uso actual |
+| `us_data` | `sp500` | 1.180 | S&P 500 con su composición histórica | Sí, con reservas (faltan datos de un tercio) |
+| | `nasdaq100` | Sin comprobar | Nasdaq 100 con su composición histórica | Sí, con reservas |
+| | `sp500_liquid` | 292 | S&P 500 filtrado por liquidez, lista fija | No: sesgo de supervivencia |
+| | `sp150_smoke`, `sp80_smoke` | 150, 80 | Pruebas rápidas con poca memoria | No |
+| | `tech_giants_universe` | 3 | Apple, Microsoft y Meta | No |
+| | `all` | 13.122 (oct. 2026) | Todo el mercado, con microempresas | No |
+| `data/qlib` (en el repo) | `crypto`, `all` | 9 | Criptomonedas en dólares | Solo exploratorio |
 
 ## 2. Restricciones generales
+
+Valen para `futures_data`, `eu_etf_data` y `eu_stock_data`. Las de EE. UU. y criptomonedas están en sus apartados.
 
 - **Un dataset por proceso.** No se pueden mezclar en el mismo `qlib.init()`: tienen calendarios y divisas distintos.
 - **Fuera de `us_data`.** La actualización de EE. UU. no los toca, ni al revés.
@@ -189,9 +201,7 @@ Han pasado 100 empresas por el índice desde el 01-01-2000: 50 siguen dentro, 38
 | 2000-2003 | 42-43 |
 | 2004-2006 | 44-45 |
 | 2007 | 48 |
-| 2008-2019 | 50 |
-| 2020-2022 | 49, a falta de confirmar Flutter |
-| 2023-2026 | 50 |
+| 2008-2026 | 50 |
 
 ### Restricciones
 
@@ -212,7 +222,7 @@ Han pasado 100 empresas por el índice desde el 01-01-2000: 50 siguen dentro, 38
 | Linde | Nueva York, desde el 31-10-2018 | Convertida a euros. Falta el primer mes en el índice |
 | Shell | Nueva York, por Royal Dutch | Convertida a euros. Es la sucesora |
 | Metro | Ceconomy, su sucesora legal | Negocio distinto al de entonces |
-| Flutter | Nueva York | **Pendiente de confirmar** cuánto histórico da Yahoo |
+| Flutter | Nueva York, desde dic. 2015 | Convertida a euros. No cotizó en la Bolsa de Nueva York hasta enero de 2024: los precios anteriores vienen probablemente de un mercado secundario poco líquido |
 
 La conversión usa el cambio diario del BCE, disponible desde 1999. El cierre de Nueva York es posterior al europeo, así que esas series van unas horas desfasadas.
 
@@ -225,7 +235,7 @@ La conversión usa el cambio diario del BCE, disponible desde 1999. El cierre de
 | Unibail | Precios anteriores al 03-05-2013, que venían a la mitad |
 | Vivendi | Anulados los saltos del 9 y el 16-12-2024 (escisión). Se pierde la rentabilidad real de esos dos días |
 | KPN, yen (`6J_F`) | Descartado un día erróneo |
-| ASML, Philips, Fresenius, platino (`PL_F`) | Descartado el tramo inicial incoherente |
+| ASML, Philips, Fresenius, Flutter, platino (`PL_F`) | Descartado el tramo inicial incoherente |
 
 Saltos reales que se conservan: Volkswagen (2008), Fortis (2008), AIB (2009 y 2011), Ahold (2003) y argenx (2017).
 
@@ -348,7 +358,63 @@ Dejaron de cotizar y Yahoo no conserva sus precios. Harían falta LSEG, Bloomber
 
 Las fechas de entrada de los miembros más antiguos son el 01-01-2000 porque ahí empieza el registro, no porque entraran ese día. Las fuentes de cada cambio están en `papers/README.md`.
 
-## 6. Uso
+## 6. EE. UU. (`us_data`)
+
+Acciones estadounidenses desde el 31-12-1999, con precios de Yahoo. La referencia para los backtests es `^GSPC` (S&P 500), que está en el mismo dataset.
+
+| Lista | Contenido | Limitación propia |
+|---|---|---|
+| `sp500` | Composición en cada fecha | De 1.132 miembros históricos, 380 (33,6 %) no tenían datos en sept. 2026 |
+| `nasdaq100` | Composición en cada fecha | Cobertura de datos sin medir |
+| `sp500_liquid` | 292 empresas, en `work/estrategias/sp500_liquid.txt` | 266 figuran como miembros desde 1999 y sin fecha de salida: es una lista casi actual aplicada hacia atrás |
+| `sp150_smoke`, `sp80_smoke` | Subconjuntos del S&P 500 | Solo comprueban que el proceso funciona. Las listas no están en el repo |
+| `tech_giants_universe` | `AAPL`, `MSFT`, `META` | Elegidas a posteriori. La lista no está en el repo |
+| `all` | Todo lo que tiene datos | Incluye microempresas poco líquidas |
+
+**Restricciones:**
+
+- **Sesgo de supervivencia sin resolver.** Las listas `sp500` y `nasdaq100` tienen la composición correcta, pero faltan los precios de muchas empresas desaparecidas. No es apto para backtests que dependan de bajas anteriores a 2018.
+- **Una reconstrucción completa lo empeora:** Yahoo ya no sirve algunas empresas que el dataset anterior sí conservaba. En octubre de 2026 se perdieron unos 2.400 símbolos.
+- **`sp500_liquid` no se instala sola:** hay que copiarla a la carpeta `instruments/` del dataset.
+- **No hay `DJIA` ni `SP400`:** su recopilador no tiene fuente de datos.
+- **Memoria:** `sp500` completo con Alpha158 no cabe bien en 7 GB. Para eso existen las listas `smoke`.
+- **Última fecha:** en un backtest, termina unos días antes del final del calendario. Qlib necesita una sesión posterior.
+- **Huecos tras lunes o festivos:** los hubo en noviembre de 2026. Ver `Instalacion_Entorno_Qlib.md`, apartado 10.
+
+## 7. Criptomonedas (`data/qlib`)
+
+Nueve monedas en dólares, dentro del propio repo. **Los datos del repo llegan al 25-10-2026.**
+
+| Símbolo | Moneda | Desde |
+|---|---|---|
+| `btc` | Bitcoin | 17-07-2010 |
+| `ltc` | Litecoin | 29-09-2013 |
+| `doge` | Dogecoin | 01-02-2014 |
+| `xlm` | Stellar | 04-09-2014 |
+| `xrp` | XRP | 29-01-2015 |
+| `eth` | Ethereum | 07-08-2015 |
+| `link` | Chainlink | 21-09-2017 |
+| `ada` | Cardano | 01-10-2017 |
+| `sol` | Solana | 10-04-2020 |
+
+Subconjuntos usados en los experimentos (`work/crypto/experiment_protocol.json`):
+
+| Nombre | Monedas |
+|---|---|
+| `original_5` | BTC, ETH, SOL, XLM, ADA |
+| `full_9` | Las nueve |
+| `reduced_8_no_xlm` | Las nueve menos XLM |
+
+**Restricciones:**
+
+- **Ninguno de los tres subconjuntos superó los criterios** fijados en el protocolo. El periodo de prueba final sigue reservado y no debe tocarse.
+- **Sesgo de supervivencia:** son monedas elegidas hoy. No están las que fracasaron.
+- **Muy pocas para comparar entre ellas:** 9 como máximo, y menos cuanto más atrás.
+- **Cotizan todos los días**, fines de semana incluidos. No se pueden alinear sin más con acciones ni anualizar con 252 sesiones.
+- **Varias fuentes:** histórico de CryptoCompare y días nuevos de Coinbase, ambos en dólares. La alternativa de Binance usa USDT.
+- **La base Qlib es derivada.** Las correcciones se hacen en los CSV, nunca en `data/qlib`.
+
+## 8. Uso
 
 ```python
 import qlib
@@ -363,19 +429,114 @@ D.features(D.instruments("eurostoxx50_ever"), ["$close"], start_time="2000-01-01
 D.features(D.instruments("eurostoxx50_pit"), ["$close"], start_time="2008-01-01")
 ```
 
-## 7. Actualización
+Para otro universo, cambia `provider_uri` y la lista. En criptomonedas, `provider_uri="data/qlib"` desde la raíz del repo.
+
+## 9. Cómo actualizar cada universo
+
+Todos los comandos se lanzan desde la raíz del repo, con el entorno activado (`conda activate qlib`).
+
+| Universo | Comando principal | Frecuencia recomendada |
+|---|---|---|
+| Futuros | `python scripts/build_extra_universes.py futures` | Diaria o semanal |
+| ETFs | `python scripts/build_extra_universes.py etf` | Diaria o semanal |
+| EURO STOXX 50: precios | `python scripts/build_extra_universes.py stocks` | Diaria o semanal |
+| EURO STOXX 50: composición | A mano, en el script | Tras cada revisión |
+| EE. UU.: precios e índices | `./scripts/update_us_qlib_daily.sh` | Martes a viernes |
+| EE. UU.: resincronización | `./scripts/update_us_qlib_rebuild.sh` | Sábados |
+| `sp500_liquid` y listas propias | A mano | Cuando cambies el criterio |
+| Criptomonedas | Dos scripts, ver 9.5 | Diaria |
+
+### 9.1. Futuros, ETFs y EURO STOXX 50
 
 ```bash
-python scripts/build_extra_universes.py check           # comprueba los símbolos
-python scripts/build_extra_universes.py all             # futures, etf y stocks
-python scripts/check_extra_universes.py                 # revisa saltos y series incompletas
+python -u scripts/build_extra_universes.py all 2>&1 | tee scripts/logs/extra.log
+python scripts/check_extra_universes.py 2>/dev/null       # opcional: revisa saltos
 ```
 
-- Cada ejecución descarga el histórico completo. No hay modo incremental.
+- `all` equivale a `futures etf stocks`. También se pueden lanzar por separado.
+- Siempre descarga el histórico completo. No hay modo incremental.
 - Si falla un símbolo, se conserva su última copia. Si falla más del 20 %, no se toca el dataset.
 - La versión anterior queda en una carpeta terminada en `.prev`.
-- **No está programada:** hay que lanzarla a mano.
+- Mira en la salida las líneas `AVISO` y `REVISAR`. Las `CORREGIDO` son normales.
 
-## 8. Otros universos
+Para añadir o quitar futuros y ETFs, edita las tablas `FUTURES` y `ETFS` del script. Comprueba el símbolo con `python scripts/build_extra_universes.py check` antes de descargar.
 
-Los datos de EE. UU. están en `us_data`, con otro proceso de actualización: ver `Instalacion_Entorno_Qlib.md`. El proyecto tiene además listas propias, como `sp500_liquid.txt`, y experimentos con criptomonedas. No se documentan aquí.
+### 9.2. Composición del EURO STOXX 50
+
+STOXX la revisa cada septiembre, y a veces hay cambios en otras fechas. Cuando ocurra:
+
+1. Añade una línea al final de `STOXX_CHANGES`, con la fecha efectiva, las que salen y las que entran:
+   ```text
+   2027-09-20|SALE1.PA,SALE2.DE|ENTRA1.MI,ENTRA2.AS
+   ```
+   Los símbolos son solo un ejemplo.
+2. Apunta la fuente en `papers/README.md`.
+3. Ejecuta `python scripts/build_extra_universes.py stocks`. Si el total deja de ser 50, el script se detiene y dice en qué fecha.
+
+### 9.3. EE. UU.
+
+```bash
+./scripts/update_us_qlib_daily.sh                     # incremental: sesiones nuevas
+US_ALL_UNIVERSE_MODE=known NORMALIZE_MAX_WORKERS=1 ./scripts/update_us_qlib_rebuild.sh
+./scripts/update_us_qlib_rebuild.sh --full            # desde 1999: usar solo si es imprescindible
+```
+
+- **La segunda** reescribe desde el día 1 del mes anterior y corrige huecos recientes.
+- **`--full`** tarda unas 19 horas y puede perder empresas desaparecidas. Haz antes una copia del dataset.
+- Todas actualizan también `sp500` y `nasdaq100`.
+- Los temporales van a `/opt/qlib_work`. Si no existe, define `QLIB_US_WORK_DIR` con otra carpeta.
+- La programación con cron y las copias de seguridad están en `Instalacion_Entorno_Qlib.md`, apartados 7 a 9.
+
+Para refrescar solo la composición de un índice, sin precios:
+
+```bash
+export PYTHONPATH="$(pwd)/scripts:$(pwd)"
+python scripts/data_collector/us_index/collector.py --index_name SP500 \
+  --qlib_dir ~/.qlib/qlib_data/us_data --method parse_instruments
+```
+
+Vale también con `NASDAQ100`.
+
+### 9.4. Listas propias de EE. UU.
+
+No se actualizan solas. Son ficheros de texto en `~/.qlib/qlib_data/us_data/instruments/`, con símbolo, fecha de inicio y fecha de fin separados por tabuladores.
+
+```bash
+cp work/estrategias/sp500_liquid.txt ~/.qlib/qlib_data/us_data/instruments/
+```
+
+Los precios sí se actualizan con el resto de `us_data`. Tras un `--full`, comprueba que las listas propias sigan ahí. Las listas `smoke` y `tech_giants_universe` solo existen en esa carpeta: guarda una copia en el repo si las quieres conservar.
+
+### 9.5. Criptomonedas
+
+```bash
+export CRYPTO_OHLCV_DIR="scripts/crypto/csv_data/crypto_cryptocompare/ohlcv"
+export CRYPTO_OHLCV_FILE_PATTERN="{instrument_lower}.csv"
+export CRYPTO_QLIB_OUTPUT_DIR="data/qlib"
+
+python work/crypto/update_crypto_daily_coinbase.py    # añade los días nuevos a los CSV
+python work/crypto/convert_crypto_qlib.py             # regenera data/qlib
+```
+
+- Hacen falta los CSV históricos, que no se guardan en git. Si no los tienes, descárgalos primero con `python work/crypto/download_crypto_cryptocompare.py`, que necesita una clave de CryptoCompare.
+- `work/crypto/run_daily_pipeline.sh` hace estos dos pasos y además **genera la señal y ejecuta la cartera simulada**. No lo uses si solo quieres actualizar datos.
+- Más detalle en `work/crypto/LEEME_DATOS_CRYPTO.md`.
+
+### 9.6. Automatizar futuros, ETFs y EURO STOXX 50
+
+No están programados. Esta línea de cron los actualiza de martes a sábado a las 7:10, después de EE. UU.:
+
+```cron
+10 7 * * 2-6 cd /opt/src/qlib && mkdir -p scripts/logs && flock -w 36000 /tmp/qlib_us_cron.lock $HOME/anaconda3/envs/qlib/bin/python -u scripts/build_extra_universes.py all >> scripts/logs/cron_extra.log 2>&1
+```
+
+Las rutas son las de `cryptows`. En el WSL de Windows, el repo está en `/mnt/e/src/qlib` y el entorno en `~/miniconda3`, y cron solo funciona mientras WSL está abierto.
+
+### Comprobar hasta qué fecha llegan los datos
+
+```bash
+for d in futures_data eu_etf_data eu_stock_data us_data; do
+  echo "$d: $(tail -1 ~/.qlib/qlib_data/$d/calendars/day.txt)"
+done
+echo "crypto: $(tail -1 data/qlib/calendars/day.txt)"
+```

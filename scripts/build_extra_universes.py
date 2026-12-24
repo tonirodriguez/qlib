@@ -185,6 +185,7 @@ KPN.AS|drop|1999-12-31|cierre a la mitad, un solo día
 FRE.DE|start|2001-06-11|serie anterior incoherente
 ASML.AS|start|2000-01-03|serie anterior a otra escala
 LIN|start|2018-10-31|antes era Praxair, no Linde
+FLUT|start|2015-12-11|cotización previa poco fiable
 ULVR.L|start|1999-05-05|saltos en los primeros meses
 PHIA.AS|start|1995-08-01|serie anterior a otra escala
 DB1.DE|start|2001-06-01|serie anterior a otra escala
