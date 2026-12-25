@@ -22,7 +22,7 @@ Todos los universos del proyecto: qué contienen, para qué sirven, qué limitac
 | | `stoxx600_liquid` | 514 | De ellos, los 300 más negociados en los tres meses anteriores | Sí, evaluando desde 2020 |
 | | `stoxx600_ever` | 806 | Todas las que han pasado por el índice desde oct. 2015, en continuo | Solo para analizar y entrenar |
 | | `stoxx600` | 599 | Las actuales, con todo su histórico | Solo para uso actual |
-| `us_data` | `sp500` | 1.180 | S&P 500 con su composición histórica | Sí, con reservas (faltan datos de un tercio) |
+| `us_data` | `sp500` | 1.241 (dic. 2026) | S&P 500 con su composición histórica | Sí, con reservas (faltan datos de un tercio) |
 | | `nasdaq100` | Sin comprobar | Nasdaq 100 con su composición histórica | Sí, con reservas |
 | | `sp500_liquid` | 292 | S&P 500 filtrado por liquidez, lista fija | No: sesgo de supervivencia |
 | | `sp150_smoke`, `sp80_smoke` | 150, 80 | Pruebas rápidas con poca memoria | No |
@@ -369,7 +369,7 @@ Acciones estadounidenses desde el 31-12-1999, con precios de Yahoo. La referenci
 
 | Lista | Contenido | Limitación propia |
 |---|---|---|
-| `sp500` | Composición en cada fecha | De 1.132 miembros históricos, 380 (33,6 %) no tenían datos en sept. 2026 |
+| `sp500` | Composición en cada fecha. Comprobada en `cryptows` el 25-12-2026: entre 499 y 505 miembros cada 30 de junio, de 2000 a 2026 | De 1.132 miembros históricos, 380 (33,6 %) no tenían datos en sept. 2026 |
 | `nasdaq100` | Composición en cada fecha | Cobertura de datos sin medir |
 | `sp500_liquid` | 292 empresas, en `work/estrategias/sp500_liquid.txt` | 266 figuran como miembros desde 1999 y sin fecha de salida: es una lista casi actual aplicada hacia atrás |
 | `sp150_smoke`, `sp80_smoke` | Subconjuntos del S&P 500 | Solo comprueban que el proceso funciona. Las listas no están en el repo |
