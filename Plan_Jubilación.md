@@ -250,6 +250,8 @@ Variante a considerar (**"bond tent"**): subir el peso de bonos hasta ~70 % just
 - [ ] **Simular en euros**: descargar y guardar `DEXUSEU` (USD/EUR) en `work/estrategias/data/` y calcular retornos en EUR y el efecto divisa; evaluar cobertura (EUR-hedged) para la parte de bolsa y bonos.
 - [ ] **España: fondos, traspasos y fiscalidad** — fondos vs ETFs (traspaso sin tributar en España frente a tributar en cada venta), retención de dividendos de EE. UU. (W-8BEN 15 %), ETFs UCITS irlandeses de acumulación, y que IBKR no ofrece traspasos de fondos españoles. **Consultar asesor fiscal.**
 - [ ] **Añadir al notebook la simulación del glide path** (60/40 → 40/60) frente a un 60/40 fijo en ventanas de 9 años: distribución del capital final y caída máxima.
+  *Código listo* (`glide_path.py` y sección 11 del notebook). **Falta ejecutarlo con `us_data` y escribir aquí las conclusiones**:
+  `.venv/bin/python work/estrategias/glide_path.py --cost fixed --capital 50000`
 - [ ] **Revisar el convenio de `$change`** en los datasets europeos (allí sí es retorno total) y en cualquier backtest que lo use como retorno.
 - [ ] Probar `SHY` en lugar de `BIL` para la pata de liquidez y evaluar el coste de la horquilla.
 - [ ] Actualizar los resultados cuando el dataset `us_data` se refresque (hoy llega al 2026-12-16).
@@ -262,7 +264,8 @@ Variante a considerar (**"bond tent"**): subir el peso de bonos hasta ~70 % just
 | Fichero | Qué es |
 |---|---|
 | `work/estrategias/permanent_portfolio.py` | Script: datos, comisiones IBKR, simulación, métricas, CPI |
-| `work/estrategias/permanent_portfolio.ipynb` | Notebook didáctico (11 secciones, tablas, 3 gráficos) |
+| `work/estrategias/permanent_portfolio.ipynb` | Notebook didáctico (12 secciones, tablas, 5 gráficos) |
+| `work/estrategias/glide_path.py` | Script: glide path 60/40 → 40/60 frente a 60/40 fijo en ventanas de 9 años (pruebas en `test_glide_path.py`) |
 | `work/estrategias/data/CPIAUCSL.csv` | CPI de FRED (cacheado; se descarga si falta) |
 | `~/.qlib/qlib_data/us_data` | Dataset de EE. UU. de QLib (SPY, TLT, BIL, GLD y 15.480 tickers más) |
 | `Universos_Qlib.md` | Catálogo de universos y datasets del proyecto |
