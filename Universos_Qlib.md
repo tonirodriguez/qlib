@@ -18,6 +18,10 @@ Todos los universos del proyecto: qué contienen, para qué sirven, qué limitac
 | `eu_stock_data` | `eurostoxx50_pit` | 88 | En cada fecha, solo los miembros de ese día | **Sí: es la que hay que usar** |
 | | `eurostoxx50_ever` | 88 | Todas las que han pasado por el índice desde 2000, en continuo | Solo para analizar y entrenar |
 | | `eurostoxx50` | 50 | Las 50 actuales, con todo su histórico | Solo para uso actual |
+| `eu600_data` | `stoxx600_pit` | 804 | STOXX Europe 600: en cada fecha, los miembros de ese día. Desde oct. 2015 | **Sí, evaluando desde 2020** |
+| | `stoxx600_liquid` | 514 | De ellos, los 300 más negociados en los tres meses anteriores | Sí, evaluando desde 2020 |
+| | `stoxx600_ever` | 806 | Todas las que han pasado por el índice desde oct. 2015, en continuo | Solo para analizar y entrenar |
+| | `stoxx600` | 599 | Las actuales, con todo su histórico | Solo para uso actual |
 | `us_data` | `sp500` | 1.180 | S&P 500 con su composición histórica | Sí, con reservas (faltan datos de un tercio) |
 | | `nasdaq100` | Sin comprobar | Nasdaq 100 con su composición histórica | Sí, con reservas |
 | | `sp500_liquid` | 292 | S&P 500 filtrado por liquidez, lista fija | No: sesgo de supervivencia |
@@ -493,6 +497,7 @@ Todos los comandos se lanzan desde la raíz del repo, con el entorno activado (`
 | ETFs | `python scripts/build_extra_universes.py etf` | Diaria o semanal |
 | EURO STOXX 50: precios | `python scripts/build_extra_universes.py stocks` | Diaria o semanal |
 | EURO STOXX 50: composición | A mano, en el script | Tras cada revisión |
+| STOXX Europe 600 | `python scripts/build_stoxx600.py` | Mensual, ver 10 |
 | EE. UU.: precios e índices | `./scripts/update_us_qlib_daily.sh` | Martes a viernes |
 | EE. UU.: resincronización | `./scripts/update_us_qlib_rebuild.sh` | Sábados |
 | `sp500_liquid` y listas propias | A mano | Cuando cambies el criterio |
@@ -600,7 +605,54 @@ Las rutas son las de `cryptows`. En el WSL de Windows, el repo está en `/mnt/e/
 ### Comprobar hasta qué fecha llegan los datos
 
 ```bash
-for d in futures_data eu_etf_data eu_stock_data crypto_data us_data; do
+for d in futures_data eu_etf_data eu_stock_data crypto_data eu600_data us_data; do
   echo "$d: $(tail -1 ~/.qlib/qlib_data/$d/calendars/day.txt)"
 done
 ```
+
+## 10. STOXX Europe 600 (`eu600_data`)
+
+Lo construye `scripts/build_stoxx600.py`, en euros y desde el año 2000. La composición sale de las listas que publica STOXX (`scripts/stoxx600_members.py`), desde octubre de 2015, y los precios, de Yahoo.
+
+```python
+import qlib
+from qlib.constant import REG_US
+from qlib.data import D
+
+qlib.init(provider_uri="~/.qlib/qlib_data/eu600_data", region=REG_US)
+D.features(D.instruments("stoxx600_pit"), ["$close"], start_time="2020-01-01")
+```
+
+- **Entrenar:** `stoxx600_ever` o `stoxx600_pit`.
+- **Backtest:** `stoxx600_pit` o `stoxx600_liquid`, con `benchmark="EXSA_DE"`: es el ETF del índice, con dividendos.
+
+### Cobertura: miembros con precios, de 600, en la última lista de cada año
+
+| 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 78 % | 80 % | 82 % | 85 % | 87 % | 89 % | 92 % | 93 % | 95 % | 97 % | 98 % | 99,8 % |
+
+### Restricciones
+
+- **Evalúa desde 2020.** Antes faltan demasiados miembros, y no al azar: son sobre todo empresas compradas (ARM, SABMiller) o quebradas (Carillion, Thomas Cook).
+- **Altas y bajas con algo de retraso.** Cuentan desde el día laborable siguiente a la lista que las muestra. Las listas de marzo, junio, septiembre y diciembre no dicen quién es miembro, así que esos cambios llegan unas semanas tarde, pero nunca antes de conocerse.
+- **Sin listas entre junio y septiembre de 2018.** Los cambios de esos meses entran el 2 de octubre.
+- **Divisas.** Todo se pasa a euros con el cambio diario del BCE. El precio sin ajustar, `$close/$factor`, también está en euros.
+- **Calendario.** Días en que abre al menos el 30 % de los valores. En los festivos de un solo país hay huecos.
+- **Empresas descartadas.** De las que salieron del índice, solo se aceptan las encontradas por ISIN y unas pocas revisadas a mano (`ACCEPT` y `RELISTED`, en el script).
+- **Saltos falsos corregidos:** Holcim, Hiab, Ørsted, Playtech y Vivendi (escisiones, ampliaciones y dividendos extraordinarios). Se anula el salto entero de ese día. Se han revisado los de más del 40 % mientras eran miembros; puede haber errores menores.
+- **Atos** termina el 11-11-2024, antes de su ampliación masiva.
+- **Consumo de memoria.** Con unas 800 empresas, empieza por `stoxx600_liquid` si vas justo.
+
+### Actualizar
+
+```bash
+python scripts/build_stoxx600.py              # todo: listas, símbolos y precios
+python scripts/build_stoxx600.py --only-data  # solo precios
+python scripts/build_stoxx600.py --cached     # reconstruye con los precios ya bajados
+```
+
+- STOXX publica la lista a primeros de mes. Entre medias basta con `--only-data`.
+- Necesita `pip install pdfplumber`. No entra en `build_extra_universes.py all`.
+- Al final muestra la cobertura, los nombres dudosos y los saltos de más del 40 % sin explicar. Las correcciones se añaden en `b.FIXES`, dentro del script.
+- Las listas de STOXX se guardan en `~/.qlib/extra_source/stoxx600`, fuera de git. Revisa sus condiciones de uso antes de redistribuirlas.
