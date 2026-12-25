@@ -7,7 +7,8 @@ hecho, qué evidencia existe, qué queda pendiente y qué condiciones deben
 cumplirse para avanzar. Complementa `Planificación Crypto.md`, que define el
 roadmap completo.
 
-Fecha de actualización: 2026-08-15 (tarde; piloto completo y gates evaluados).
+Fecha de actualización: 2026-12-25 (baselines y DSR conectados; los resultados
+siguen siendo los del piloto del 2026-08-15).
 
 ## Resumen ejecutivo
 
@@ -441,19 +442,21 @@ Principales artefactos:
   los datos reales de bid/ask/profundidad e integrarlo en cada fold del nested.
 - **B3 — `baselines.py`.** Baselines t+1 (cash, equal-weight, buy-and-hold,
   momentum sin look-ahead), bootstrap por bloques del Sharpe, PSR y DSR
-  (multiple testing). Pendiente: conectar `compare_to_baselines(...)` a la salida
-  del experimento formal con `n_trials` = universos × seeds.
+  (multiple testing). Conectado al nested y al agregado de universos
+  (2026-12-25), verificado solo con datos sintéticos. Pendiente: ejecutar el
+  experimento formal.
 
 ## Siguiente acción
 
 El piloto está completo y sus gates rechazan las tres variantes; el holdout
 sigue bloqueado. Los próximos pasos, en orden, son:
 
-1. Integrar el modelo de costes v2 (B2) en `run_nested_walk_forward.py` y la
-   comparación con baselines (B3) en la evaluación por fold.
+1. Aportar los datos reales de microestructura de B2. La integración de los
+   costes v2 y de los baselines (B3) en cada fold ya está hecha.
 2. Ejecutar el experimento formal predeclarado (tres seeds, 30 trials/fold, 60
    épocas) con los umbrales congelados y sin observar el holdout.
-3. Aplicar bootstrap por bloques y DSR a los resultados formales.
+3. Revisar los baselines, el bootstrap por bloques y el DSR que ese experimento
+   deja calculados (bloque `robustness` de `comparison.json`).
 4. Solo si alguna variante supera todos los gates de forma estable, congelarla,
    generar el manifest de decisión y abrir el holdout una única vez.
 
@@ -673,9 +676,10 @@ Módulo implementado: `work/crypto/baselines.py` (tests en
   corregir multiple testing al comparar universos × seeds.
 - [x] Informe combinado `compare_to_baselines(...)` (métricas + bootstrap + PSR
   por serie, y flags de si la estrategia bate cada baseline).
-- [ ] Conectar `compare_to_baselines(...)` a la salida del experimento formal y
+- [x] Conectar `compare_to_baselines(...)` a la salida del experimento formal y
   aplicar DSR con `n_trials` = nº de universos × seeds y la varianza observada de
-  los Sharpes por fold.
+  los Sharpes por fold (código conectado el 2026-12-25; el experimento formal
+  sigue sin ejecutarse).
 - [ ] Regla previa: no interpretar diferencias entre universos dentro de ±1σ
   como señal.
 
@@ -741,24 +745,47 @@ justamente el tipo de comparación que faltaba.
 Tests del módulo:
 
 ```bash
-python -m pytest tests/crypto/test_baselines.py -q   # 9 passed
+python -m pytest tests/crypto/test_baselines.py tests/crypto/test_run_universe_comparison.py -q
 ```
 
-Integración (pendiente) con el experimento formal: tras el run formal, para cada
-universo tomar la serie de retornos netos del modelo por fold, pasarla por
-`compare_to_baselines(...)` (mismos costes y fechas), y aplicar DSR con
-`n_trials` = nº de universos × seeds y `variance_of_trial_sharpes` = varianza de
-los Sharpes por fold observados:
+Integración con el experimento formal (AUTOMATIZADA, 2026-12-25). No requiere
+variables nuevas: se activa con los comandos habituales de D1.
 
-```python
-from work.crypto.baselines import deflated_sharpe_ratio
-dsr = deflated_sharpe_ratio(
-    model_net_returns,                 # serie concatenada de folds del universo
-    variance_of_trial_sharpes=var_sr, # var. de los Sharpes por fold/seed
-    n_trials=n_universos * n_seeds,
-)
-# abrir el holdout solo si dsr["dsr"] es alto Y se superan los gates del protocolo
-```
+- **Por fold** (`run_nested_walk_forward.py`). `nested_results.json` añade en cada
+  fold `baseline_comparison` (salida de `compare_to_baselines(...)`) y
+  `out_of_sample_returns` (fechas y series netas diarias de la estrategia y de
+  cada baseline). Los baselines usan la misma matriz de retornos y el mismo vector
+  `one_way_costs` que la estrategia. La fecha es la del cierre en que empieza el
+  retorno.
+- **Costes.** `equal_weight` paga la compra inicial y el rebalanceo diario;
+  `buy_and_hold`, solo la compra inicial; `momentum`, cada cambio de activo. Antes
+  solo `momentum` pagaba costes.
+- **Momentum.** La señal arranca con los 30 días anteriores al test, de modo que
+  no pasa el primer mes en cash. Esos días no generan P&L.
+- **Agregado** (`run_universe_comparison.py`). `comparison.json` añade
+  `robustness`: `n_trials`, la varianza de los Sharpes por fold, la fracción de
+  folds en que la estrategia bate cada baseline y el DSR.
+- **DSR.** Se calcula para cada par universo-seed sobre sus folds concatenados y
+  se resume por universo con `dsr_median` y `dsr_min`. Las seeds no se concatenan
+  entre sí porque comparten fechas y contarían los mismos días varias veces.
+- **Unidades.** Los Sharpes por fold están anualizados y el DSR trabaja por
+  periodo, así que su varianza se divide por 365.
+- **Lectura.** La varianza entre folds incluye los cambios de régimen, no solo el
+  ruido de selección, por lo que el DSR resultante es exigente. `n_trials` no
+  cuenta los trials de Optuna, que se seleccionan en validación.
+- **Resultados antiguos.** Los `nested_results.json` previos se siguen agregando
+  igual y cuentan como trials, pero su DSR queda en `null`: no guardaron las
+  series diarias. Para obtenerlo hay que volver a ejecutar esas combinaciones.
+- **Gates.** `robustness` es informativo; ni los gates ni sus umbrales cambian. Se
+  mantiene la regla previa: abrir el holdout solo si el DSR es alto y además se
+  superan los gates del protocolo.
+
+Verificado con tests y con una ejecución sintética completa (3 universos × 2
+seeds, 3 folds, 1 época). No se ha ejecutado con datos reales.
+
+Aviso sobre B2: sin fee schedule, quotes ni profundidad reales, y con
+`CRYPTO_IMPACT_COEFFICIENT=1.0`, `CRYPTO_COST_MODEL=v2` produjo en esa ejecución
+exactamente los mismos costes que `proxy`.
 
 ### Deseable D1 — Experimento formal (Fase 4)
 

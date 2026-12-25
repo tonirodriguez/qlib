@@ -22,6 +22,8 @@ reuses the project's 365-day annualization via ``research_utils``.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from datetime import date
 import math
 
 import numpy as np
@@ -30,6 +32,10 @@ try:  # allow both "python -m" and direct execution
     from work.crypto.research_utils import performance_metrics, top1_long_returns
 except ImportError:  # pragma: no cover - fallback for direct script runs
     from research_utils import performance_metrics, top1_long_returns
+
+
+MOMENTUM_LOOKBACK = 30
+BOOTSTRAP_BLOCK_SIZE = 20
 
 
 # --------------------------------------------------------------------------- #
@@ -41,16 +47,43 @@ def cash_returns(n_periods: int) -> np.ndarray:
     return np.zeros(n_periods, dtype=float)
 
 
-def equal_weight_returns(realized_returns: np.ndarray) -> np.ndarray:
-    """Daily-rebalanced equal weight across all assets."""
+def _asset_cost_vector(one_way_costs: np.ndarray, n_assets: int) -> np.ndarray:
+    costs = np.asarray(one_way_costs, dtype=float)
+    if costs.shape != (n_assets,) or not (costs >= 0).all():
+        raise ValueError("one_way_costs must be a non-negative vector matching assets")
+    return costs
+
+
+def equal_weight_returns(
+    realized_returns: np.ndarray, one_way_costs: np.ndarray | None = None
+) -> np.ndarray:
+    """Daily-rebalanced equal weight across all assets.
+
+    With ``one_way_costs`` it pays the initial purchase and, every day, the
+    turnover needed to bring the drifted weights back to equal weight.
+    """
     matrix = np.asarray(realized_returns, dtype=float)
     if matrix.ndim != 2 or not matrix.size:
         raise ValueError("realized_returns must be a non-empty 2D array")
-    return matrix.mean(axis=1)
+    gross = matrix.mean(axis=1)
+    if one_way_costs is None:
+        return gross
+    n_assets = matrix.shape[1]
+    asset_costs = _asset_cost_vector(one_way_costs, n_assets)
+    target = 1.0 / n_assets
+    held = np.zeros_like(matrix)  # weights before trading; the first row is all cash
+    held[1:] = target * (1.0 + matrix[:-1]) / (1.0 + gross[:-1, None])
+    return gross - np.abs(target - held) @ asset_costs
 
 
-def buy_and_hold_returns(realized_returns: np.ndarray) -> np.ndarray:
-    """Equal weight at t0 with no rebalancing; weights drift with performance."""
+def buy_and_hold_returns(
+    realized_returns: np.ndarray, one_way_costs: np.ndarray | None = None
+) -> np.ndarray:
+    """Equal weight at t0 with no rebalancing; weights drift with performance.
+
+    With ``one_way_costs`` it pays the initial purchase only. As in
+    ``top1_long_returns``, the final position is not liquidated.
+    """
     matrix = np.asarray(realized_returns, dtype=float)
     if matrix.ndim != 2 or not matrix.size:
         raise ValueError("realized_returns must be a non-empty 2D array")
@@ -62,6 +95,8 @@ def buy_and_hold_returns(realized_returns: np.ndarray) -> np.ndarray:
         grown = weights * (1.0 + matrix[t])
         total = grown.sum()
         weights = grown / total if total > 0 else weights
+    if one_way_costs is not None:
+        portfolio[0] -= float(np.mean(_asset_cost_vector(one_way_costs, n_assets)))
     return portfolio
 
 
@@ -69,12 +104,17 @@ def momentum_returns(
     realized_returns: np.ndarray,
     lookback: int = 30,
     one_way_costs: np.ndarray | None = None,
+    history: np.ndarray | None = None,
 ) -> np.ndarray:
     """Top-1 long by trailing cumulative return, executed t+1, net of costs.
 
     The signal at day ``t`` uses returns strictly before ``t`` and is applied to
     the realized return of ``t`` (no look-ahead). Reuses ``top1_long_returns`` so
     the trade-cost accounting matches the model strategy exactly.
+
+    ``history`` holds the returns immediately before the first row. It only
+    warms up the signal, so the baseline does not sit in cash for ``lookback``
+    days; no P&L is computed on it.
     """
     matrix = np.asarray(realized_returns, dtype=float)
     if matrix.ndim != 2 or not matrix.size:
@@ -82,12 +122,17 @@ def momentum_returns(
     if lookback < 1:
         raise ValueError("lookback must be >= 1")
     t_total, n_assets = matrix.shape
+    past = np.empty((0, n_assets)) if history is None else np.asarray(history, dtype=float)
+    if past.ndim != 2 or past.shape[1] != n_assets:
+        raise ValueError("history must be a 2D array with the same assets")
+    signal_matrix = np.vstack((past, matrix))
     predictions = np.full((t_total, n_assets), -np.inf, dtype=float)
     for t in range(t_total):
-        start = t - lookback
+        end = len(past) + t
+        start = end - lookback
         if start < 0:
             continue  # not enough history -> stay in cash (all -inf -> position -1)
-        window = matrix[start:t]
+        window = signal_matrix[start:end]
         predictions[t] = np.cumprod(1.0 + window, axis=0)[-1] - 1.0
     # rows without history are all -inf; top1_long_returns treats max<=0 as cash,
     # but -inf breaks argmax comparisons, so map them to a small negative sentinel.
@@ -100,14 +145,18 @@ def baseline_returns(
     realized_returns: np.ndarray,
     momentum_lookback: int = 30,
     one_way_costs: np.ndarray | None = None,
+    history: np.ndarray | None = None,
 ) -> dict[str, np.ndarray]:
-    """Convenience: all baseline series keyed by name."""
+    """Convenience: all baseline series keyed by name.
+
+    ``one_way_costs`` is charged to every baseline that trades.
+    """
     matrix = np.asarray(realized_returns, dtype=float)
     return {
         "cash": cash_returns(len(matrix)),
-        "equal_weight": equal_weight_returns(matrix),
-        "buy_and_hold": buy_and_hold_returns(matrix),
-        "momentum": momentum_returns(matrix, momentum_lookback, one_way_costs),
+        "equal_weight": equal_weight_returns(matrix, one_way_costs),
+        "buy_and_hold": buy_and_hold_returns(matrix, one_way_costs),
+        "momentum": momentum_returns(matrix, momentum_lookback, one_way_costs, history),
     }
 
 
@@ -239,7 +288,12 @@ def expected_max_sharpe(variance_of_trial_sharpes: float, n_trials: int) -> floa
 def deflated_sharpe_ratio(
     returns: np.ndarray, variance_of_trial_sharpes: float, n_trials: int
 ) -> dict[str, float]:
-    """DSR: PSR against the expected max Sharpe from ``n_trials`` (multiple testing)."""
+    """DSR: PSR against the expected max Sharpe from ``n_trials`` (multiple testing).
+
+    ``variance_of_trial_sharpes`` must be per-period, like the Sharpe it is
+    compared with. Divide the variance of annualized Sharpes by the number of
+    periods per year first.
+    """
     benchmark = expected_max_sharpe(variance_of_trial_sharpes, n_trials)
     result = probabilistic_sharpe_ratio(returns, benchmark_sharpe_per_period=benchmark)
     result["dsr"] = result.pop("psr")
@@ -260,10 +314,16 @@ def compare_to_baselines(
     block_size: int = 20,
     n_boot: int = 2000,
     seed: int = 0,
+    history: np.ndarray | None = None,
 ) -> dict[str, object]:
     """Full comparison: metrics + bootstrap for the strategy and every baseline."""
     strategy = np.asarray(strategy_returns, dtype=float)
-    series = {"strategy": strategy, **baseline_returns(realized_returns, momentum_lookback, one_way_costs)}
+    if strategy.shape != (len(realized_returns),):
+        raise ValueError("strategy_returns must have one value per realized_returns row")
+    series = {
+        "strategy": strategy,
+        **baseline_returns(realized_returns, momentum_lookback, one_way_costs, history),
+    }
     report: dict[str, object] = {}
     for name, ret in series.items():
         entry = {
@@ -282,3 +342,37 @@ def compare_to_baselines(
         if name != "strategy"
     }
     return report
+
+
+def fold_baseline_results(
+    strategy_returns: np.ndarray,
+    realized: np.ndarray,
+    one_way_costs: np.ndarray,
+    labels: np.ndarray,
+    dates: Sequence[date],
+    first_row: int,
+    seed: int,
+) -> dict[str, object]:
+    """Compare one fold's net strategy series with the baselines.
+
+    ``realized`` is the matrix the strategy was evaluated on and ``first_row``
+    its first row in ``labels``. Earlier labels only warm up the momentum signal.
+    """
+    history = labels[max(0, first_row - MOMENTUM_LOOKBACK) : first_row]
+    series = baseline_returns(realized, MOMENTUM_LOOKBACK, one_way_costs, history)
+    return {
+        "baseline_comparison": compare_to_baselines(
+            strategy_returns,
+            realized,
+            momentum_lookback=MOMENTUM_LOOKBACK,
+            one_way_costs=one_way_costs,
+            block_size=min(BOOTSTRAP_BLOCK_SIZE, len(realized)),
+            seed=seed,
+            history=history,
+        ),
+        "out_of_sample_returns": {
+            "dates": [day.isoformat() for day in dates[first_row : first_row + len(realized)]],
+            "strategy": np.asarray(strategy_returns, dtype=float).tolist(),
+            **{name: values.tolist() for name, values in series.items()},
+        },
+    }

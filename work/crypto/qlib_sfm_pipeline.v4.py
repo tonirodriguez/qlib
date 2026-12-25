@@ -371,6 +371,7 @@ def evaluate_trial(model, X_test, y_test, device, one_way_costs=None):
     direction_acc = float(np.mean((preds > 0) == (real > 0)))
     turnover = float(np.mean(positions[1:] != positions[:-1])) if len(positions) > 1 else 0.0
     calibrated_cost_metrics = None
+    calibrated_returns = None
     if one_way_costs is not None:
         calibrated_returns, _ = top1_long_returns(
             preds, real, one_way_costs=np.asarray(one_way_costs, dtype=float)
@@ -391,6 +392,7 @@ def evaluate_trial(model, X_test, y_test, device, one_way_costs=None):
         "cvar_95": metrics["cvar_95"],
         "cost_scenarios": cost_scenarios,
         "calibrated_cost_metrics": calibrated_cost_metrics,
+        "calibrated_strategy_returns": calibrated_returns,
         "outperformance": equity_sfm - equity_bm,
         "strategy_returns": strategy_returns,
         "benchmark_returns": benchmark_returns,

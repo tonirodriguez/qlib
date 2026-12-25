@@ -19,6 +19,7 @@ from sklearn.preprocessing import MinMaxScaler
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
+from baselines import fold_baseline_results
 from calibrate_execution_costs import estimate_asset_costs
 from execution_costs_v2 import CostModelConfig, fold_cost_vector_v2, load_fee_schedule
 from research_utils import apply_clip_bounds, fit_clip_bounds
@@ -274,6 +275,15 @@ def run() -> dict[str, object]:
                 },
                 "cost_scenarios": metrics["cost_scenarios"],
                 "calibrated_cost_metrics": metrics["calibrated_cost_metrics"],
+                **fold_baseline_results(
+                    metrics["calibrated_strategy_returns"],
+                    y_test.numpy(),
+                    one_way_costs,
+                    labels,
+                    dates,
+                    fold.test_start + lookback,
+                    seed,
+                ),
             }
         )
 

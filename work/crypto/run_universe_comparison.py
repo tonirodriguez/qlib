@@ -10,6 +10,11 @@ import sys
 
 import numpy as np
 
+try:  # allow both "python -m" and direct execution
+    from work.crypto.baselines import deflated_sharpe_ratio
+except ImportError:  # pragma: no cover - fallback for direct script runs
+    from baselines import deflated_sharpe_ratio
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 NESTED_RUNNER = Path(__file__).with_name("run_nested_walk_forward.py")
@@ -18,6 +23,9 @@ UNIVERSES = {
     "full_9": ("BTC", "ETH", "SOL", "XLM", "ADA", "XRP", "DOGE", "LINK", "LTC"),
     "reduced_8_no_xlm": ("BTC", "ETH", "SOL", "ADA", "XRP", "DOGE", "LINK", "LTC"),
 }
+
+
+PERIODS_PER_YEAR = 365
 
 
 def parse_seeds(value: str) -> tuple[int, ...]:
@@ -89,6 +97,75 @@ def aggregate_reports(reports: list[dict[str, object]]) -> dict[str, object]:
     return result
 
 
+def robustness_report(reports: list[dict[str, object]]) -> dict[str, object]:
+    """Baseline comparison and Deflated Sharpe Ratio across universes and seeds.
+
+    Every (universe, seed) pair is one trial. The DSR is computed per trial on
+    its concatenated outer folds: seeds share dates, so pooling them would count
+    the same days several times. Reports written before the fold series were
+    saved still count as trials, but have no DSR of their own.
+    """
+    fold_sharpes = [
+        float(fold["calibrated_cost_metrics"]["sharpe"])
+        for report in reports
+        for fold in report["folds"]
+    ]
+    annualized_variance = float(np.var(fold_sharpes, ddof=1)) if len(fold_sharpes) > 1 else 0.0
+    variance = annualized_variance / PERIODS_PER_YEAR
+    n_trials = len(reports)
+
+    universes: dict[str, dict[str, object]] = {}
+    for report in reports:
+        universe = universes.setdefault(
+            str(report["comparison_universe"]), {"dsr_by_seed": {}, "baseline_flags": []}
+        )
+        folds = report["folds"]
+        complete = all("out_of_sample_returns" in fold for fold in folds)
+        universe["dsr_by_seed"][str(report["seed"])] = (
+            deflated_sharpe_ratio(
+                np.concatenate([fold["out_of_sample_returns"]["strategy"] for fold in folds]),
+                variance_of_trial_sharpes=variance,
+                n_trials=n_trials,
+            )
+            if complete
+            else None
+        )
+        universe["baseline_flags"].extend(
+            fold["baseline_comparison"]["strategy_beats_baseline"]
+            for fold in folds
+            if "baseline_comparison" in fold
+        )
+
+    for universe in universes.values():
+        flags = universe.pop("baseline_flags")
+        universe["baseline_fold_observations"] = len(flags)
+        universe["beats_baseline_fold_fraction"] = (
+            {name: float(np.mean([item[name] for item in flags])) for name in flags[0]}
+            if flags
+            else None
+        )
+        values = [item["dsr"] for item in universe["dsr_by_seed"].values() if item is not None]
+        universe["dsr_median"] = float(np.median(values)) if values else None
+        universe["dsr_min"] = float(np.min(values)) if values else None
+    return {
+        "n_trials": n_trials,
+        "fold_sharpe_variance_annualized": annualized_variance,
+        "fold_sharpe_variance_per_period": variance,
+        "universes": universes,
+    }
+
+
+def build_comparison(
+    plan: list[dict[str, object]], reports: list[dict[str, object]]
+) -> dict[str, object]:
+    return {
+        "protocol": "same nested settings per universe; final holdout not evaluated",
+        "plan": plan,
+        "aggregate": aggregate_reports(reports),
+        "robustness": robustness_report(reports),
+    }
+
+
 def main() -> None:
     seeds = parse_seeds(os.getenv("CRYPTO_COMPARISON_SEEDS", "42,43,44"))
     output_root = Path(
@@ -112,11 +189,7 @@ def main() -> None:
             report = json.loads((run_dir / "nested_results.json").read_text(encoding="utf-8"))
             report["comparison_universe"] = item["universe"]
             reports.append(report)
-        comparison = {
-            "protocol": "same nested settings per universe; final holdout not evaluated",
-            "plan": plan,
-            "aggregate": aggregate_reports(reports),
-        }
+        comparison = build_comparison(plan, reports)
         (output_root / "comparison.json").write_text(
             json.dumps(comparison, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
@@ -155,11 +228,7 @@ def main() -> None:
         report["comparison_universe"] = item["universe"]
         reports.append(report)
 
-    comparison = {
-        "protocol": "same nested settings per universe; final holdout not evaluated",
-        "plan": plan,
-        "aggregate": aggregate_reports(reports),
-    }
+    comparison = build_comparison(plan, reports)
     (output_root / "comparison.json").write_text(
         json.dumps(comparison, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
