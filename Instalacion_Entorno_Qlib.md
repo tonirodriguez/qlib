@@ -144,44 +144,9 @@ EOF
 
 ## 7. Script de lanzamiento
 
-Lo usan tanto cron como el lanzamiento manual. No necesita conda en el `PATH`, evita que coincidan dos actualizaciones, corta a las 20 horas y guarda un log.
+`scripts/run_us_cron.sh daily|rebuild` ya viene en el repo. Lo usan tanto cron como el lanzamiento manual. No necesita conda en el `PATH`, evita que coincidan dos actualizaciones, corta a las 20 horas, guarda un log en `scripts/logs` y avisa si falla.
 
-```bash
-cat > /opt/src/qlib/scripts/run_us_cron.sh <<'EOF'
-#!/usr/bin/env bash
-# Uso: run_us_cron.sh daily|rebuild
-set -u
-MODE="${1:-}"
-case "$MODE" in daily|rebuild) ;; *) echo "Uso: $0 daily|rebuild"; exit 2;; esac
-
-ENV_DIR="${QLIB_ENV_DIR:-$HOME/anaconda3/envs/qlib}"
-[ -x "$ENV_DIR/bin/python" ] || { echo "No encuentro el entorno: $ENV_DIR"; exit 1; }
-export PATH="$ENV_DIR/bin:$PATH"
-export US_ALL_UNIVERSE_MODE="${US_ALL_UNIVERSE_MODE:-known}"
-export NORMALIZE_MAX_WORKERS="${NORMALIZE_MAX_WORKERS:-1}"
-
-cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
-mkdir -p scripts/logs
-exec >> "scripts/logs/cron_${MODE}_$(date +%Y%m%d_%H%M%S).log" 2>&1 < /dev/null
-
-echo "INICIO $(date)"
-if pgrep -f "update_us_all.py update_data_to_bin" >/dev/null; then
-  echo "SALTADO: ya hay una actualización en marcha"
-  exit 99
-fi
-flock -n -E 99 /tmp/qlib_us_cron.lock \
-  timeout -k 5m 20h "./scripts/update_us_qlib_${MODE}.sh"
-rc=$?
-case $rc in
-  99)  echo "SALTADO: ya hay otra actualización en marcha";;
-  124) echo "CORTADO: límite de 20 horas";;
-  137) echo "MATADO: posible falta de memoria o límite de 20 horas";;
-esac
-echo "FIN rc=$rc $(date)"
-exit $rc
-EOF
-chmod +x /opt/src/qlib/scripts/run_us_cron.sh
-```
+Busca el entorno en `~/anaconda3/envs/qlib`. Si está en otro sitio, define `QLIB_ENV_DIR`.
 
 ## 8. Programar las actualizaciones
 
@@ -190,14 +155,15 @@ chmod +x /opt/src/qlib/scripts/run_us_cron.sh
 | Martes a viernes, 1:00 | Incremental (`daily`) | Las sesiones de lunes a jueves |
 | Sábado, 1:00 | Completa (`rebuild`) | La sesión del viernes, y reescribe los datos desde el día 1 del mes anterior |
 
-Este comando añade las dos tareas y conserva el resto del crontab. Puedes repetirlo sin duplicarlas:
+Este comando añade las dos tareas y el vigilante, y conserva el resto del crontab. Puedes repetirlo sin duplicarlas:
 
 ```bash
 crontab -l > ~/crontab.bak 2>/dev/null
 {
-  crontab -l 2>/dev/null | grep -v 'run_us_cron.sh'
+  crontab -l 2>/dev/null | grep -v 'run_us_cron.sh\|check_us_cron.py'
   echo '0 1 * * 2-5 /opt/src/qlib/scripts/run_us_cron.sh daily'
   echo '0 1 * * 6 /opt/src/qlib/scripts/run_us_cron.sh rebuild'
+  echo '15 9,21 * * * mkdir -p /opt/src/qlib/scripts/logs; $HOME/anaconda3/envs/qlib/bin/python /opt/src/qlib/scripts/check_us_cron.py --fix >> /opt/src/qlib/scripts/logs/check_us_cron.log 2>&1'
 } | crontab -
 crontab -l
 ```
@@ -209,12 +175,25 @@ systemctl is-active cron
 timedatectl | grep -i zone
 ```
 
-**El equipo tiene que estar encendido y sin suspender a la 1:00.** Cron no recupera las tareas que se pierde. Si ocurre, lánzala a mano.
+### Vigilancia
 
-Para quitar las dos tareas:
+Cron no recupera las tareas que se pierde, por ejemplo si el equipo estaba apagado a la 1:00. De eso se ocupa `scripts/check_us_cron.py`, que cron lanza a las 9:15 y a las 21:15: si falta la última sesión, lanza la actualización (una sola vez por sesión) y avisa.
+
+Para ver el estado en cualquier momento, sin cambiar nada:
 
 ```bash
-crontab -l | grep -v 'run_us_cron.sh' | crontab -
+~/anaconda3/envs/qlib/bin/python /opt/src/qlib/scripts/check_us_cron.py
+```
+
+Los avisos son opcionales. Se configuran en el `.env` de la raíz del repo, que git ignora:
+
+- `NOTIFY_BOT_TOKEN` y `NOTIFY_CHAT_ID`: bot de Telegram. Pruébalo con `check_us_cron.py --test`.
+- `HEALTHCHECK_URL`: dirección de un servicio como healthchecks.io, que te avisa si deja de recibir llamadas. Es la única forma de enterarte si el equipo está apagado.
+
+Para quitar las tareas:
+
+```bash
+crontab -l | grep -v 'run_us_cron.sh\|check_us_cron.py' | crontab -
 ```
 
 ## 9. Lanzar la actualización completa a mano
