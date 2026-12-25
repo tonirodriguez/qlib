@@ -1140,8 +1140,12 @@ class USAllRun(Run):
         delay: float = 1,
         exists_skip: bool = False,
         rewrite_window: bool = False,
+        resume: bool = False,
     ):
-        """rewrite_window=True (resync semanal): reescribe todas las fechas >= trading_date
+        """resume=True: no descarga ni normaliza; vuelca los CSV que dejo en normalize_dir una
+        ejecucion que fallo en el volcado. Hay que pasar el mismo trading_date.
+
+        rewrite_window=True (resync semanal): reescribe todas las fechas >= trading_date
         y reconstruye entero cualquier simbolo con un dividendo/split nuevo o que no
         estuviera en el dataset (ver _rebuild_full_history)."""
         if self.interval.lower() != "1d":
@@ -1192,34 +1196,41 @@ class USAllRun(Run):
         effective_date_str = effective_date.strftime("%Y-%m-%d")
         collector.logger.info(f"Incremental effective date={effective_date_str}")
 
-        # Directorios de trabajo limpios: save_instrument concatena con el CSV que ya
-        # exista, asi que sin esto se acumulaban las descargas de todas las noches (y los
-        # historicos completos del ultimo rebuild): ~88 M filas que normalizar y cargar.
-        for work_dir in (self.source_dir, self.normalize_dir):
-            if work_dir.exists():
-                shutil.rmtree(work_dir)
-            work_dir.mkdir(parents=True, exist_ok=True)
-
-        self.download_data(delay=delay, start=trading_date, end=end_date, check_data_length=check_data_length)
-        # Solo los miembros de indices: el resto de huecos de un dia los cubre el resync
-        # del sabado, y reintentar ~900 simbolos sin barra cada noche costaria horas.
-        # Solo los que ya existen: un simbolo nuevo creado con una ventana de 2 dias se
-        # quedaria sin historico (DumpDataUpdate no rellena hacia atras); esos van por
-        # scripts/recover_lost_symbols.py o el resync.
-        known = set(_read_instruments_df(Path(qlib_data_1d_dir) / "instruments" / "all.txt")["symbol"])
-        index_members = {s.replace(".", "-") for s in _current_index_members(Path(qlib_data_1d_dir))} & known
-        self._retry_missing_downloads(index_members, start=trading_date, end=end_date, delay=delay)
-        normalize_workers = self._resolve_normalize_workers()
-        collector.logger.info(f"Using max_workers={normalize_workers} for incremental normalization")
         original_max_workers = self.max_workers
-        self.max_workers = normalize_workers
-        if rewrite_window:
-            os.environ["US_ALL_REWRITE_FROM"] = trading_date
-            collector.logger.info(f"Resync: se reescriben todas las fechas >= {trading_date}")
-        try:
-            self.normalize_data_1d_extend(qlib_data_1d_dir)
-        finally:
-            os.environ.pop("US_ALL_REWRITE_FROM", None)
+        if resume:
+            pending = len(list(Path(self.normalize_dir).glob("*.csv")))
+            if not pending:
+                raise RuntimeError(f"resume: no hay CSV normalizados en {self.normalize_dir}")
+            collector.logger.info(f"Reanudando: {pending} CSV ya normalizados en {self.normalize_dir}, sin descargar")
+            self.max_workers = self._resolve_normalize_workers()
+        else:
+            # Directorios de trabajo limpios: save_instrument concatena con el CSV que ya
+            # exista, asi que sin esto se acumulaban las descargas de todas las noches (y los
+            # historicos completos del ultimo rebuild): ~88 M filas que normalizar y cargar.
+            for work_dir in (self.source_dir, self.normalize_dir):
+                if work_dir.exists():
+                    shutil.rmtree(work_dir)
+                work_dir.mkdir(parents=True, exist_ok=True)
+
+            self.download_data(delay=delay, start=trading_date, end=end_date, check_data_length=check_data_length)
+            # Solo los miembros de indices: el resto de huecos de un dia los cubre el resync
+            # del sabado, y reintentar ~900 simbolos sin barra cada noche costaria horas.
+            # Solo los que ya existen: un simbolo nuevo creado con una ventana de 2 dias se
+            # quedaria sin historico (DumpDataUpdate no rellena hacia atras); esos van por
+            # scripts/recover_lost_symbols.py o el resync.
+            known = set(_read_instruments_df(Path(qlib_data_1d_dir) / "instruments" / "all.txt")["symbol"])
+            index_members = {s.replace(".", "-") for s in _current_index_members(Path(qlib_data_1d_dir))} & known
+            self._retry_missing_downloads(index_members, start=trading_date, end=end_date, delay=delay)
+            normalize_workers = self._resolve_normalize_workers()
+            collector.logger.info(f"Using max_workers={normalize_workers} for incremental normalization")
+            self.max_workers = normalize_workers
+            if rewrite_window:
+                os.environ["US_ALL_REWRITE_FROM"] = trading_date
+                collector.logger.info(f"Resync: se reescriben todas las fechas >= {trading_date}")
+            try:
+                self.normalize_data_1d_extend(qlib_data_1d_dir)
+            finally:
+                os.environ.pop("US_ALL_REWRITE_FROM", None)
         max_date = _last_closed_session_date()
         _sanitize_normalize_dir(Path(self.normalize_dir), max_date=max_date)
         dump_workers = self._resolve_dump_workers()

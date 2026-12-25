@@ -146,6 +146,12 @@ else
     echo "➡️ Actualizando datos Qlib US en modo incremental automático hasta $TODAY ..."
   fi
 
+  # RESUME=1: no descarga; termina una ejecucion que fallo en el volcado (dump_bin)
+  if [ "${RESUME:-0}" = "1" ]; then
+    echo "ℹ️  Reanudando con los CSV ya normalizados en $QLIB_US_WORK_DIR/normalize"
+    update_args+=(--resume True)
+  fi
+
   $PYTHON_BIN scripts/update_us_all.py "${update_args[@]}"
   echo "✅ Update completado hasta $TODAY."
 fi
