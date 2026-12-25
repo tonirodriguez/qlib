@@ -99,7 +99,8 @@ def last_run(mode):
             f.seek(max(0, path.stat().st_size - 3000))
             tail = f.read().decode("utf-8", "replace")
         rc = re.findall(r"FIN rc=(\d+)", tail)
-        if rc and rc[-1] == "99":
+        # El lanzador antiguo salía sin escribir FIN cuando se saltaba la ejecución
+        if (rc and rc[-1] == "99") or (not rc and "SALTADO" in tail):
             continue
         when = datetime.strptime("_".join(path.stem.split("_")[-2:]), "%Y%m%d_%H%M%S")
         last = (when, f"rc={rc[-1]}" if rc else "sin terminar", path.name)
