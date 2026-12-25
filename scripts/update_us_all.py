@@ -899,11 +899,12 @@ class USAllCollector(YahooCollectorUS1d):
     def _fetch_fresh_symbols(self) -> set:
         """Universo de la fuente externa con limite de tiempo.
 
-        get_us_stock_symbols (akshare/eastmoney paginado, NYSE con timeout=None) se colgo
+        get_us_stock_symbols (akshare/eastmoney paginado, NYSE entonces sin timeout) se colgo
         sin error en los resync del 14, 16 y 21-nov-2026, reteniendo el lock y bloqueando
         las diarias siguientes. Se ejecuta en un hilo daemon (no impide salir al proceso si
         queda colgado); si no responde en US_ALL_SOURCE_TIMEOUT segundos (def. 1800; lo
-        normal son ~13 min) se sigue solo con el historico local.
+        normal son ~13 min) se sigue solo con el historico local. US_ALL_SKIP_EASTMONEY=1
+        omite Eastmoney, que es casi todo ese tiempo.
         """
         import threading
 

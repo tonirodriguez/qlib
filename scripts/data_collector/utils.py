@@ -54,6 +54,9 @@ _CALENDAR_MAP = {}
 # NOTE: Until 2020-10-20 20:00:00
 MINIMUM_SYMBOLS_NUM = 3900
 
+# Segundos de espera (conexion y lectura) para la fuente NYSE de get_us_stock_symbols
+NYSE_REQUEST_TIMEOUT = 30
+
 
 def get_calendar_list(bench_code="CSI300") -> List[pd.Timestamp]:
     """get SH/SZ history calendar list
@@ -290,6 +293,10 @@ def get_hs_stock_symbols() -> list:
 def get_us_stock_symbols(qlib_data_path: [str, Path] = None) -> list:
     """get US stock symbols
 
+    Fuentes: Eastmoney (akshare), NASDAQ Trader y NYSE. US_ALL_SKIP_EASTMONEY=1 (tambien
+    true/yes/on) omite Eastmoney, que recorre ~900 paginas y tarda ~13 min; por defecto se
+    consultan las tres.
+
     Returns
     -------
         stock symbols
@@ -335,12 +342,16 @@ def get_us_stock_symbols(qlib_data_path: [str, Path] = None) -> list:
             "maxResultsPerPage": 10000,
             "filterToken": "",
         }
-        resp = requests.post(url, json=_parms, timeout=None)
+        resp = requests.post(url, json=_parms, timeout=NYSE_REQUEST_TIMEOUT)
         if resp.status_code != 200:
             raise ValueError("request error")
 
         try:
-            _symbols = [_v["symbolTicker"].replace("-", "-P") for _v in resp.json()]
+            # NYSE devuelve algunas entradas con symbolTicker a null: se ignoran esas, no toda la fuente
+            _tickers = [_v.get("symbolTicker") for _v in resp.json()]
+            _symbols = [_t.replace("-", "-P") for _t in _tickers if _t]
+            if len(_symbols) < len(_tickers):
+                logger.warning(f"NYSE: {len(_tickers) - len(_symbols)} of {len(_tickers)} entries without symbolTicker")
         except Exception as e:
             logger.warning(f"request error: {e}")
             _symbols = []
@@ -356,9 +367,11 @@ def get_us_stock_symbols(qlib_data_path: [str, Path] = None) -> list:
             return []
 
     if _US_SYMBOLS is None:
-        _all_symbols = (
-            _collect("eastmoney", _get_eastmoney) + _collect("nasdaq", _get_nasdaq) + _collect("nyse", _get_nyse)
-        )
+        _sources = [("eastmoney", _get_eastmoney), ("nasdaq", _get_nasdaq), ("nyse", _get_nyse)]
+        if os.environ.get("US_ALL_SKIP_EASTMONEY", "").strip().lower() in ("1", "true", "yes", "on"):
+            logger.info("get_us_stock_symbols: US_ALL_SKIP_EASTMONEY is set, skipping eastmoney")
+            _sources = _sources[1:]
+        _all_symbols = [_s for _name, _func in _sources for _s in _collect(_name, _func)]
         if not _all_symbols:
             raise ValueError("get_us_stock_symbols: every symbol source failed, no symbols available")
         if qlib_data_path is not None:

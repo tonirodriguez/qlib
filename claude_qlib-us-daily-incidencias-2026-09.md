@@ -168,6 +168,8 @@ el futuro, pero no reconstruye el agujero de 1999-2017.
 `all.txt`. En un clean rebuild, `all.txt` se regenera a partir de los CSV que Yahoo
 devolvió; si un delistado deja de dar datos, desaparece de `all.txt` y en el rebuild
 siguiente ya no está ni en el histórico local. La protección es real pero no hermética.
+*(Así era hasta el 2026-10-19; desde entonces `_restore_missing_from_backup()` conserva
+esos símbolos en `all.txt`. Ver Fallo 6, «Mejoras implementadas».)*
 
 **Opciones para cerrarlo de verdad** (requieren fuente con delistados):
 
@@ -181,16 +183,26 @@ siguiente ya no está ni en el histórico local. La protección es real pero no 
 Alternativa barata y parcial: hacer que `all.txt` nunca pierda un símbolo ya registrado
 (unión también en la **escritura**, no solo en el universo de descarga), fijando los
 delistados que Yahoo aún sirve con su `end_date` antes de que dejen de estar disponibles.
-No recupera 1999-2017, pero detiene la sangría. **Pendiente de implementar.**
+No recupera 1999-2017, pero detiene la sangría. **Implementado el 2026-10-19** en
+`scripts/update_us_all.py` con `_restore_missing_from_backup()`: al terminar un clean
+rebuild, copia desde el dataset anterior los símbolos que faltan, con su histórico y su
+`end_date`. No restaura los que tengan `.bin` más largos que su calendario (datos
+desplazados).
 
 ### Observaciones abiertas
 
-- **`_get_nyse()` está roto**: devuelve `'NoneType' object has no attribute 'replace'` al
-  parsear la respuesta de `nyse.com/api/quotes/filter`. Ya no es bloqueante (se ignora con
-  warning), pero la fuente NYSE no aporta nada actualmente.
-- **La fase Eastmoney añade ~13 min fijos** por ejecución (905 páginas vía `akshare`).
-  NASDAQ cubre prácticamente el mismo universo; valorar una variable de entorno para
-  omitirla.
+- **[Corregido en código, 2026-12-25] `_get_nyse()` estaba roto**: devolvía `'NoneType'
+  object has no attribute 'replace'` al parsear la respuesta de
+  `nyse.com/api/quotes/filter`, porque algunas entradas traen `symbolTicker` a null, y se
+  perdía la fuente entera. Ahora se ignoran solo esas entradas (con un warning que las
+  cuenta) y la petición tiene un timeout de 30 s (antes `timeout=None`). Probado con
+  respuestas simuladas (`tests/test_us_stock_symbols.py`); falta confirmarlo con una
+  respuesta real de NYSE.
+- **[Resuelto con opción, 2026-12-25] La fase Eastmoney añade ~13 min fijos** por consulta
+  a la fuente externa (905 páginas vía `akshare`). `US_ALL_SKIP_EASTMONEY=1` la omite; por
+  defecto se sigue consultando. Solo importa con `US_ALL_UNIVERSE_MODE=full`: el modo
+  `known`, que `run_us_cron.sh` usa por defecto tanto en la diaria como en el resync, no
+  consulta la fuente externa si hay histórico local utilizable.
 - **`DJIA` y `SP400` no se generan** (`No suitable data source has been found!`). Es
   preexistente: tampoco existían en el dataset anterior.
 - **Disco al 95%** (12 GB libres). Un rebuild completo necesita ~5 GB entre `source/`,
