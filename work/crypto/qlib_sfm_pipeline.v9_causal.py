@@ -99,7 +99,7 @@ except ImportError:
 #  link, ltc, sol, xlm, xrp). El dataset cubre 2010-07-17 -> 2026-10-22.
 CRYPTOS = ["btc", "eth", "sol", "xlm", "ada", "xrp", "doge", "link", "ltc"]
 START_DATE = "2015-01-01"
-END_DATE = "2026-10-22"
+END_DATE = "2026-12-23"
 FWD_DAYS = 1
 LOOKBACK = 20
 
