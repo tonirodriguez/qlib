@@ -1,0 +1,80 @@
+# ===========================================================================
+# STOXX Europe 600: modelo de referencia (LightGBM + Alpha158)
+#
+# EJECUTAR desde la raíz del repo, con el entorno activado:
+#   qrun work/auto_trading_system/conf/workflow_baseline_lightgbm_alpha158_stoxx600_eu.yaml
+#   python work/auto_trading_system/evaluar_stoxx600.py
+#
+# DATOS: ~/.qlib/qlib_data/eu600_data (scripts/build_stoxx600.py). Ver Universos_Qlib.md, apartado 10.
+#
+# DECISIONES, fijadas antes de ver ningún resultado
+#   - Universo: stoxx600_liquid, los 300 miembros más negociados en cada fecha.
+#   - Objetivo: rentabilidad de las 20 sesiones siguientes, comprando al cierre del día
+#     siguiente a la predicción. A un día, los costes europeos se comerían la señal.
+#   - Entre tramos quedan 21 sesiones o más sin usar: si no, el objetivo de los últimos días
+#     de un tramo se calcularía con precios del siguiente.
+#   - Prueba desde 2020: antes faltan demasiados miembros sin precios.
+#   - Sin normalizar los factores: a los árboles no les hace falta.
+#   - Parámetros del modelo conservadores y sin optimizar. No los ajustes mirando la prueba.
+#
+# La cartera no se calcula aquí (PortAnaRecord), sino en evaluar_stoxx600.py:
+# TopkDropoutStrategy se atasca con las empresas que dejan de cotizar tras una opa.
+# ===========================================================================
+qlib_init:
+    provider_uri: "~/.qlib/qlib_data/eu600_data"
+    region: us          # evita los lotes de 100 y los límites diarios del mercado chino
+    kernels: 4          # bájalo a 1 o 2 si falta memoria
+
+experiment_name: stoxx600_baseline
+
+task:
+    model:
+        class: LGBModel
+        module_path: qlib.contrib.model.gbdt
+        kwargs:
+            loss: mse
+            learning_rate: 0.02
+            num_boost_round: 1000
+            early_stopping_rounds: 100
+            num_leaves: 31
+            max_depth: 6
+            min_data_in_leaf: 500
+            colsample_bytree: 0.7
+            subsample: 0.7
+            subsample_freq: 1
+            lambda_l2: 100
+            num_threads: 8
+            seed: 42
+    dataset:
+        class: DatasetH
+        module_path: qlib.data.dataset
+        kwargs:
+            handler:
+                class: Alpha158
+                module_path: qlib.contrib.data.handler
+                kwargs:
+                    instruments: stoxx600_liquid
+                    start_time: 2015-10-14
+                    end_time: 2026-12-23
+                    label: ["Ref($close, -21) / Ref($close, -1) - 1"]
+                    infer_processors: []
+                    learn_processors:
+                        - class: DropnaLabel
+                        - class: CSRankNorm
+                          kwargs:
+                              fields_group: label
+            segments:
+                train: [2015-10-14, 2018-11-30]
+                valid: [2019-01-02, 2019-11-29]
+                test: [2020-01-02, 2026-12-23]
+    record:
+        - class: SignalRecord
+          module_path: qlib.workflow.record_temp
+          kwargs:
+              model: <MODEL>
+              dataset: <DATASET>
+        - class: SigAnaRecord
+          module_path: qlib.workflow.record_temp
+          kwargs:
+              ana_long_short: False
+              ann_scaler: 252
