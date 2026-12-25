@@ -11,7 +11,7 @@
 #   - Universo: stoxx600_liquid, los 300 miembros más negociados en cada fecha.
 #   - Objetivo: rentabilidad de las 20 sesiones siguientes, comprando al cierre del día
 #     siguiente a la predicción. A un día, los costes europeos se comerían la señal.
-#   - Entre tramos quedan 21 sesiones o más sin usar: si no, el objetivo de los últimos días
+#   - Entre tramos queda sin usar aproximadamente un mes (unas 20 sesiones): si no, el objetivo de los últimos días
 #     de un tramo se calcularía con precios del siguiente.
 #   - Prueba desde 2020: antes faltan demasiados miembros sin precios.
 #   - Sin normalizar los factores: a los árboles no les hace falta.
