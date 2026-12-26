@@ -5,14 +5,19 @@
 > live trading, investment decisions, order execution, or claims of expected
 > financial performance.
 
-## Estado actual (2026-10-27)
+## Estado actual (2026-12-26): todas las líneas crypto cerradas
+
+TSMOM y carry se cerraron el 2026-12-26 y su simulación no debe reactivarse. Resultados y
+motivos: sección «TSMOM y carry: cerradas» de `work/formacion/Estado Crypto.md`.
+
+## Estado a 2026-10-27 (registro)
 
 **Pipeline SFM: cerrado.** La auditoría de `AUDITORIA_V8.md` confirmó tres fugas de
 futuro en v8; sus métricas (Sharpe 2.74, equity 20x) no son evidencia válida. El
 cron diario de v8 se eliminó y no queda ningún job apuntando a ese pipeline. Los
 ficheros se conservan como base de código y comparación histórica.
 
-**Paper trading activo — dos estrategias, dos lógicas distintas:**
+**Paper trading en esa fecha — dos estrategias, dos lógicas distintas:**
 
 | Estrategia | Script | Cron | Lógica | Estado al 27-oct |
 |---|---|---|---|---|

@@ -57,9 +57,12 @@ el ampliado de nueve y, si procede, una selección reducida mediante clustering.
 | 2. Datos robustos | Completada en su alcance actual | Provider atómico, incremental, validado y trazable |
 | 3. Backtest realista | Completada para las estrategias simples | Costes por turnover y escenarios optimista/base/adverso; el modelo SFM se descartó antes de cerrar esta fase |
 | 4. Consolidación y experimento formal (SFM) | **Cancelada** | La auditoría de v8 confirmó tres fugas de futuro; sus métricas no son evidencia |
-| 5. Paper trading | **En curso desde 2026-10-25** | TSMOM20 (momentum 20d + vol-target) y carry de funding, diarios |
+| 5. Paper trading | **Cerrado el 2026-12-26** | TSMOM20 y carry de funding, cerradas; ver «TSMOM y carry: cerradas» en `Estado Crypto.md` |
 
 ## Reorientación 2026-10: SFM cerrado, trend following y carry
+
+> **Cerrada el 2026-12-26.** TSMOM y carry ya no siguen adelante. Esta sección queda como
+> registro de octubre; los resultados finales están en `Estado Crypto.md`.
 
 La línea SFM se cerró el 26-oct-2026 tras la auditoría de `AUDITORIA_V8.md`:
 tres fugas de futuro confirmadas y cuantificadas invalidan sus resultados
@@ -410,6 +413,8 @@ como mínimo, custodia, credenciales de mínimo privilegio, límites financieros
 cumplimiento, monitorización, respuesta a incidentes y aprobación humana.
 
 ## Próximas acciones prioritarias (revisadas 2026-10-27)
+
+> Sin efecto desde el 2026-12-26: las líneas crypto están cerradas. Se conservan como registro.
 
 1. Acumular y revisar el paper trading diario de TSMOM20 y carry (09:00 y 09:05).
 2. Corregir el arranque del libro TSMOM: el capital no compone el primer día y

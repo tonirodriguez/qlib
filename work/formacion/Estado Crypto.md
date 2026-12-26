@@ -17,11 +17,73 @@ formal»).
 por decisión de Toni, tras el resultado negativo del experimento formal. No se selecciona
 ningún universo, no se abre el holdout y no se pasa a paper trading. El código, los
 resultados y este documento se conservan como registro. Las tareas pendientes de más abajo
-quedan sin efecto para esta línea. El cierre no se refiere a las demás estrategias crypto
-del proyecto (TSMOM y carry).
+quedan sin efecto para esta línea. TSMOM y carry se cerraron después, el mismo día; ver la
+sección siguiente.
 
 Para retomar algo parecido haría falta una hipótesis distinta y un protocolo nuevo, escrito
 antes de ver resultados.
+
+## TSMOM y carry: cerradas (2026-12-26)
+
+**Las dos estrategias quedan cerradas** por decisión de Toni, tras recalcularlas con el código
+del repo y los datos públicos de Binance (`data.binance.vision`). El código y los libros se
+conservan y la simulación no se reactiva. No queda ninguna línea crypto abierta.
+
+Datos: precios al contado hasta el 2026-12-25; perpetuos y funding hasta el 2026-11-30.
+Mismas 9 criptos y mismos costes que el código original (10 pb por operación). El recálculo de
+TSMOM empieza en 2018 porque Binance no tiene historia completa anterior.
+
+### TSMOM (vol40-breadth)
+
+| Periodo | Total | Sharpe | t | Caída máxima | BTC, total |
+|---|---|---|---|---|---|
+| 2018 a 2026-12-25 | +1.025 % | 1,03 | 3,09 | −39,5 % | +264 % |
+| 2022 a 2026-12-25 | +38,7 % | 0,37 | 0,82 | −39,5 % | +8,0 % |
+
+- La ganancia se concentra en 2020 (+212 %) y 2021 (+155 %).
+- La t de 3,09 mide si el retorno es distinto de cero, sin descontar las variantes probadas.
+  Frente a BTC, el alfa anual es del 24 % (t 2,39) desde 2018 y del 7 % (t 0,55) desde 2022.
+  No llega a la t > 3 de `OBJETIVO.md`.
+- Desde 2022 es sensible a la ejecución: con costes de 20 pb el Sharpe baja a 0,22 y con un
+  día de retraso, a 0,19.
+- Desde el 2026-10-12 está sin invertir. Del 2026-10-25 al 2026-12-25 evitó una caída de BTC
+  del 38 %. Es un solo episodio y no demuestra ventaja.
+- Con el Sharpe desde 2022 harían falta unos 66 años para llegar a t = 3, así que unos meses
+  más de simulación no lo resolverían.
+- La t ≈ 1,4 que citaban los documentos era de otra variante (vol25, sin filtro de amplitud,
+  2024-06 a 2026-10). La de vol40-breadth en 2016-2026 es 4,18, también frente a cero.
+
+### Carry de funding
+
+| Año | 9 monedas | BTC y ETH |
+|---|---|---|
+| 2020 (desde febrero) | +19,3 % | +21,6 % |
+| 2021 | +48,3 % | +40,4 % |
+| 2022 | −4,5 % | +2,4 % |
+| 2023 | +7,4 % | +8,2 % |
+| 2024 | +14,3 % | +13,3 % |
+| 2025 | +3,4 % | +5,1 % |
+| 2026 (hasta noviembre) | +1,7 % | +2,6 % |
+
+- De diciembre de 2025 a noviembre de 2026 rindió un 2,0 % (9 monedas) y un 3,0 % (BTC y ETH)
+  sobre el nocional. Con la garantía de un apalancamiento 2:1 son un 1,3 % y un 2,0 % sobre el
+  capital, menos que la facilidad de depósito del BCE (2,50 %; 2,75 % tras la subida del
+  2026-12-17).
+- No incluye el coste de cierre, el riesgo de plataforma ni la liquidación del corto si el
+  precio sube deprisa.
+- La CNMV trata los perpetuos para minoristas como CFD, con un máximo de 2:1 en cripto (según
+  Finance Magnates, junio de 2026).
+
+### Simulación diaria
+
+- Los libros terminan el 2026-11-03. La causa no se ha podido confirmar: la tarea programada
+  no está en el repositorio.
+- Los libros podían registrar la vela del día sin cerrar, porque la petición a Binance incluye
+  la vela que empieza en el instante final. Carry además guarda ese cierre provisional y no lo
+  corrige. El efecto es pequeño, pero hay que arreglarlo antes de reutilizar el código.
+
+Para retomarlas haría falta una hipótesis distinta y un protocolo escrito antes de ver
+resultados.
 
 ## Resumen ejecutivo
 
