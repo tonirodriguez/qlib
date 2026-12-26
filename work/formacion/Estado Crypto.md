@@ -7,8 +7,9 @@ hecho, qué evidencia existe, qué queda pendiente y qué condiciones deben
 cumplirse para avanzar. Complementa `Planificación Crypto.md`, que define el
 roadmap completo.
 
-Fecha de actualización: 2026-12-25 (baselines y DSR conectados; los resultados
-siguen siendo los del piloto del 2026-08-15).
+Fecha de actualización: 2026-12-26 (experimento formal en marcha, sin resultados
+todavía; ver «Experimento formal»). Los resultados de la comparación de universos
+siguen siendo los del piloto del 2026-08-15.
 
 ## Resumen ejecutivo
 
@@ -16,9 +17,10 @@ El proyecto ha pasado de ser un conjunto de prototipos con fuga temporal a un
 flujo de investigación causal con datos trazables, provider atómico, universo
 de nueve activos, nested walk-forward y escenarios básicos de costes.
 
-El sistema sigue siendo exclusivamente de investigación. El holdout final de
-165 días no ha sido evaluado y no existe autorización para paper trading ni
-trading real.
+El sistema sigue siendo exclusivamente de investigación. El holdout final vigente
+(2026-06-22 a 2026-12-23, 185 días) no se ha evaluado con este pipeline y no
+existe autorización para paper trading ni trading real. Parte del holdout que
+usaba el piloto sí se evaluó por accidente; ver «Desplazamiento del holdout».
 
 Estado de los gates principales:
 
@@ -31,7 +33,8 @@ Estado de los gates principales:
 | Nested walk-forward | Superado técnicamente | Smoke de dos folds; holdout no evaluado |
 | Modelo de costes | Superado (offline); v2 disponible | Proxies train-only + módulo `execution_costs_v2.py` (maker/taker + order book), pendiente de integrar |
 | Comparación de universos | Piloto completo; gates rechazan | 6/6 combinaciones; `holdout_may_be_opened: false`; ninguna variante supera los gates |
-| Holdout final | Bloqueado | 2026-03-02 a 2026-08-13, 165 fechas; `evaluated: false` en las 6 |
+| Experimento formal | En marcha desde el 2026-12-26 | `run_formal_experiment.py`; 9 combinaciones; sin resultados todavía |
+| Holdout final | Bloqueado | 2026-06-22 a 2026-12-23, 185 fechas; fecha final fijada el 2026-12-26 (en el piloto: 2026-03-02 a 2026-08-13) |
 | Paper trading | Bloqueado | Depende de todos los gates anteriores |
 
 ## Entorno de ejecución
@@ -392,7 +395,8 @@ ninguna es estable, la decisión correcta es no abrir el holdout.
 
 ### Realizado
 
-- Holdout definido entre 2026-03-02 y 2026-08-13.
+- Holdout definido entre 2026-06-22 y 2026-12-23. En el piloto iba de 2026-03-02 a
+  2026-08-13; ver «Desplazamiento del holdout».
 - Todos los reportes nested indican `evaluated: false`.
 - Generación de señales operativas bloqueada.
 
@@ -446,6 +450,127 @@ Principales artefactos:
   (2026-12-25), verificado solo con datos sintéticos. Pendiente: ejecutar el
   experimento formal.
 
+## Experimento formal (2026-12-26)
+
+**Estado: en marcha, sin resultados todavía.** Los resultados se añadirán aquí
+cuando terminen las nueve combinaciones.
+
+### Configuración
+
+Es el `formal_budget` de `experiment_protocol.json`, sin cambios en el protocolo ni
+en los gates.
+
+| Parámetro | Valor |
+|---|---|
+| Universos | `original_5`, `full_9`, `reduced_8_no_xlm` |
+| Seeds | 42, 43, 44 (9 combinaciones, de una en una) |
+| Folds / trials por fold | 3 / 30 |
+| Épocas por trial / modelo final / paciencia | 60 / 60 / 10 |
+| Datos | 2023-08-11 a **2026-12-23** (fecha final fijada) |
+| Holdout | Último 15 %: 2026-06-22 a 2026-12-23, 185 fechas; no se evalúa |
+| Costes | `proxy` OHLCV calculado solo con train; nocional 10.000 |
+| Salida | `work/crypto/output/universe_comparison_formal/` |
+
+Tests de cada fold: 2025-04-29 a 2025-09-14, 2025-09-15 a 2026-01-31 y 2026-02-01 a
+2026-06-21. La señal necesita `lookback` días de contexto, así que el P&L empieza
+algo después del inicio de cada tramo.
+
+### Lanzador reanudable
+
+`run_universe_comparison.py` repite todo desde cero si se corta. Para el experimento
+formal se usa `work/crypto/run_formal_experiment.py`, que:
+
+- toma el presupuesto del protocolo y descarta las variables `CRYPTO_*` que hubiera en
+  la terminal;
+- trabaja sobre una copia de los datos
+  (`~/.qlib/qlib_data/crypto_data_formal_2026-12-23`), para que una actualización a
+  mitad del experimento no lo altere;
+- guarda la configuración de cada combinación en `run_config.json` y se detiene si
+  encuentra resultados de otra configuración;
+- salta las combinaciones terminadas y repite entera la que estuviera a medias;
+- impide que haya dos ejecuciones a la vez;
+- al acabar genera `comparison.json` (con baselines y DSR) y `gate_evaluation.json`.
+
+Se probó antes con 1 trial y 1 época, cortándolo tras la primera combinación y
+reanudándolo. Esas cifras se descartaron.
+
+### Cómo seguirlo y reanudarlo
+
+En Ubuntu:
+
+```bash
+# Progreso: combinaciones empezadas y terminadas
+tail -n 3 ~/crypto_formal.log
+
+# Detalle de la combinación en curso
+tail -n 5 "$(ls -t /mnt/d/src/qlib/work/crypto/output/universe_comparison_formal/*/run.log | head -1)"
+
+# Ver la sesión en vivo (salir sin pararla: Ctrl+B y después D)
+tmux attach -t crypto_formal
+```
+
+Si se corta (reinicio, suspensión o caída de Ubuntu), se reanuda así:
+
+```bash
+cd /mnt/d/src/qlib
+conda activate crypto
+python work/crypto/run_formal_experiment.py --dry-run   # qué está hecho y qué falta
+python work/crypto/run_formal_experiment.py 2>&1 | tee -a ~/crypto_formal.log
+```
+
+Duración estimada: unas 15 horas, extrapoladas de una sola ejecución (1 h 42 min).
+Mientras corre, el portátil debe estar enchufado y abierto y Ubuntu abierto. No hay que
+cambiar de rama ni modificar el código de `work/crypto`: cada combinación lo vuelve a
+leer al empezar.
+
+### Desplazamiento del holdout
+
+El holdout no tiene fechas fijas en el protocolo: es el último 15 % de los datos. Como
+la fecha final era por defecto la del día de ejecución, **al actualizar los datos el
+holdout se movió**:
+
+| Ejecución | Fin de los datos | Holdout |
+|---|---|---|
+| Piloto (2026-08-15) | 2026-08-13 | 2026-03-02 a 2026-08-13 |
+| Ejecución individual y formal (2026-12-26) | 2026-12-23 | 2026-06-22 a 2026-12-23 |
+
+- **Tramo perdido como holdout:** 2026-03-02 a 2026-06-21. La ejecución individual del
+  2026-12-26 lo evaluó dentro de su fold 3, y el experimento formal también lo usa. Ya no
+  sirve como prueba final.
+- **Tramo vigente:** 2026-06-22 a 2026-12-23. No lo han evaluado ni el piloto, ni la
+  ejecución individual, ni el formal.
+- **Límite:** otras estrategias del proyecto sí han usado parte de ese periodo.
+  `mini_holdout_v8.py` llega al 2026-08-30 y la simulación de TSMOM, al 2026-10-25. No es,
+  por tanto, un periodo del todo desconocido para el proyecto.
+- **Corrección:** la fecha final queda fijada en `END_DATE` del lanzador. No debe cambiarse
+  hasta decidir si se abre el holdout.
+
+### Ejecución individual previa (2026-12-26)
+
+Una sola combinación, `full_9` con seed 42 y 30 trials por fold, lanzada con
+`run_nested_walk_forward.py` y terminada a las 01:57. Salida en
+`work/crypto/output/nested_walk_forward/`.
+
+| Fold | Test | Sharpe base | Sharpe con costes calibrados | Caída máxima (costes calibrados) | Frente al benchmark |
+|---|---|---:|---:|---:|---:|
+| 1 | 2025-04-29 a 2025-09-14 | 1,46 | 1,06 | −31,1 % | −0,27 |
+| 2 | 2025-09-15 a 2026-01-31 | −3,47 | −3,61 | −69,0 % | −0,15 |
+| 3 | 2026-02-01 a 2026-06-21 | −1,28 | −1,83 | −32,4 % | −0,08 |
+
+La última columna es la diferencia entre el capital final de la estrategia y el del
+benchmark, partiendo de 1. El Sharpe base medio es −1,10, con uno de tres folds en
+positivo, y la estrategia queda por debajo del benchmark en los tres.
+
+**Límites:** es una sola seed y un solo universo, así que no sustituye al formal ni permite
+evaluar los gates. Se ejecutó con el código anterior a los baselines, por lo que no guarda
+las series diarias y no se puede calcular su DSR. El formal repite esta combinación.
+
+### Modelo de costes
+
+Se usa `proxy`, el que declara el protocolo. No hay fee schedule, bid/ask ni profundidad
+reales; en la prueba sintética, sin esos datos, `v2` dio exactamente los mismos costes. Los
+costes del experimento son, por tanto, una aproximación.
+
 ## Siguiente acción
 
 El piloto está completo y sus gates rechazan las tres variantes; el holdout
@@ -453,8 +578,9 @@ sigue bloqueado. Los próximos pasos, en orden, son:
 
 1. Aportar los datos reales de microestructura de B2. La integración de los
    costes v2 y de los baselines (B3) en cada fold ya está hecha.
-2. Ejecutar el experimento formal predeclarado (tres seeds, 30 trials/fold, 60
-   épocas) con los umbrales congelados y sin observar el holdout.
+2. Dejar que termine el experimento formal predeclarado (tres seeds, 30
+   trials/fold, 60 épocas), en marcha desde el 2026-12-26 con los umbrales
+   congelados y sin observar el holdout.
 3. Revisar los baselines, el bootstrap por bloques y el DSR que ese experimento
    deja calculados (bloque `robustness` de `comparison.json`).
 4. Solo si alguna variante supera todos los gates de forma estable, congelarla,
@@ -792,36 +918,12 @@ exactamente los mismos costes que `proxy`.
 Solo tras B1–B3. Presupuesto formal ya declarado en `experiment_protocol.json`
 (seeds 42, 43, 44; 30 trials/fold; 60 épocas). Congelar umbrales antes de mirar.
 
-- [ ] Dry-run para revisar la matriz de ejecución sin consumir cómputo:
-
-```bash
-CRYPTO_COMPARISON_SEEDS=42,43,44 \
-CRYPTO_COMPARISON_OUTPUT_DIR=work/crypto/output/universe_comparison_formal \
-CRYPTO_COMPARISON_DRY_RUN=true \
-python work/crypto/run_universe_comparison.py
-```
-
-- [ ] Ejecutar el run formal completo (3 universos × 3 seeds; largo):
-
-```bash
-CRYPTO_COMPARISON_SEEDS=42,43,44 \
-CRYPTO_COMPARISON_OUTPUT_DIR=work/crypto/output/universe_comparison_formal \
-CRYPTO_NESTED_FOLDS=3 \
-CRYPTO_NESTED_TRIALS=30 \
-CRYPTO_NESTED_FINAL_EPOCHS=60 \
-CRYPTO_NESTED_PATIENCE=10 \
-CRYPTO_ORDER_NOTIONAL=10000 \
-python work/crypto/run_universe_comparison.py 2>&1 \
-  | tee work/crypto/output/universe_comparison_formal/run.log
-```
-
-- [ ] Evaluar gates del run formal:
-
-```bash
-CRYPTO_COMPARISON_RESULT=work/crypto/output/universe_comparison_formal/comparison.json \
-python work/crypto/evaluate_experiment_gates.py
-```
-
+- [x] Dry-run de la matriz de 9 combinaciones (2026-12-26).
+- [ ] Ejecutar el run formal completo: arrancado el 2026-12-26 a las 02:07 (hora
+  peninsular). El detalle, el progreso y cómo reanudarlo están en «Experimento
+  formal».
+- [ ] Evaluar los gates del run formal. El lanzador lo hace al terminar y escribe
+  `gate_evaluation.json`.
 - [ ] Analizar distribución por folds/seeds (no solo medias), contribución
   marginal por activo y por qué el fold 3 es sistemáticamente el peor (¿régimen
   de mercado?).
