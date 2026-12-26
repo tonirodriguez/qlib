@@ -1,24 +1,41 @@
-# Plan de Jubilación — tres estrategias comparadas y su lectura para 50.000 € a los 58 años
+# Plan de Jubilación — cuatro estrategias comparadas y su lectura para 50.000 € a los 58 años
 
 | Campo | Valor |
 |---|---|
-| Fecha | 2026-12-25 |
+| Fecha | 2026-12-25; ampliado el 2026-12-26 con el glide path y la comparación común (§1, §3.6, §4) |
 | Autor | QuantInvest Agent (para Toni Rodriguez) |
 | Estado | **Borrador de análisis — no es asesoramiento financiero regulado** |
-| Ámbito | `qlib/` — Cartera Permanente frente a 60/40 y S&P 500; inversor particular a 9 años de la jubilación |
-| Código | `work/estrategias/permanent_portfolio.py` (script) · `work/estrategias/permanent_portfolio.ipynb` (notebook didáctico, con salidas y gráficos) |
+| Ámbito | `qlib/` — Cartera Permanente, 60/40, glide path y S&P 500; inversor particular a 9 años de la jubilación |
+| Código | `work/estrategias/comparar_estrategias.py` (comparación común) · `work/estrategias/glide_path.py` · `work/estrategias/permanent_portfolio.py` · `work/estrategias/permanent_portfolio.ipynb` (notebook didáctico, con salidas y gráficos) |
 | Datos | `~/.qlib/qlib_data/us_data` (EE. UU.) · CPI y tipo de cambio: FRED (ver §2) |
 | Periodo | 2007-05-30 → 2026-12-15 (4.918 sesiones, 19,5 años) |
 
 ---
 
-## 0. Resumen en cinco líneas
+## 0. Resumen
+
+**Comparación común** (50.000 USD, 9 años, 128 fechas de entrada; detalle en §3.6). Valores medianos:
+
+| Estrategia | Nominal anual | Real anual | Capital nominal | Capital real |
+|---|---:|---:|---:|---:|
+| 100 % SPY | 13,44 % | 10,81 % | 155.607 USD | 125.901 USD |
+| 60/40 fijo (bonos largos) | 9,08 % | 6,53 % | 109.284 USD | 88.349 USD |
+| Glide path (bonos largos) | 7,98 % | 6,02 % | 99.767 USD | 84.621 USD |
+| 60/40 fijo (letras del Tesoro) | 8,44 % | 6,09 % | 103.662 USD | 85.089 USD |
+| Glide path (letras del Tesoro) | 7,48 % | 5,11 % | 95.726 USD | 78.296 USD |
+| Cartera Permanente | 5,83 % | 3,79 % | 83.249 USD | 69.861 USD |
+
+- **El glide path no dio más dinero.** Terminó por debajo del 60/40 fijo en el 98 % de las ventanas con bonos largos y en todas con letras del Tesoro.
+- **Con bonos largos (`TLT`) tampoco protegió**: la caída máxima mediana fue la misma. Con letras del Tesoro (`BIL`) sí redujo la caída de los últimos tres años, en todas las ventanas, unos 3 puntos.
+- **Conclusión**: el glide path es un seguro que se paga, no una mejora de rentabilidad. Solo tiene sentido si el dinero que sale de la bolsa va a renta fija **corta** o liquidez (§4).
+
+**Periodo completo** (2007-2026, 19,5 años; detalle en §3.1):
 
 - Cartera Permanente (bandas 15-35 % + revisión anual): **6,67 % anual nominal / 4,03 % real**, volatilidad 7,5 %, Sharpe 0,90, caída máxima **−17 %**.
 - 60/40 (SPY/TLT, rebalanceo anual, comisiones IBKR): **7,96 % anual**, volatilidad 10,9 %, Sharpe 0,76, caída máxima **−28 %**.
 - 100 % SPY: **10,04 % anual / 7,31 % real**, volatilidad 19,7 %, Sharpe 0,58, caída máxima **−55 %**.
 - Comisiones de IBKR: irrelevantes (~3 pb al año; 20 rebalanceos en 19,5 años).
-- Para 50.000 € a 9 años de la jubilación: **no 100 % bolsa; no el PP puro; un 60/40 en euros con glide path** es la referencia sensata (ver §4).
+- Para 50.000 € a 9 años de la jubilación, la referencia sigue siendo **un 60/40 en euros**, con glide path hacia renta fija corta solo si se acepta su coste (ver §4).
 
 ---
 
@@ -37,12 +54,37 @@
 - Rebalanceo cuando una pata sale de la **banda 15 %-35 %** (se vuelve a 25 %) y **revisión anual**.
 - Variantes probadas: solo bandas, solo anual, sin rebalanceo, y control sin costes.
 
+**Idea**: ninguna previsión. Cada pata cubre un escenario económico distinto, y se acepta ganar menos a cambio de caídas pequeñas.
+
 ### 60/40 clásica
+**Idea**: la bolsa aporta el crecimiento y los bonos amortiguan. El riesgo es el mismo a los 58 que a los 67.
+
 `SPY` 60 % / `TLT` 40 %, **rebalanceo anual** con comisiones de IBKR. Es la referencia de cartera equilibrada.
 (En el notebook hay además un 60/40 con pesos constantes rebalanceado a diario y sin costes: 8,15 % anual.)
 
 ### 100 % S&P 500
 `SPY` comprado y mantenido (buy & hold), sin rebalanceo.
+
+**Idea**: máxima rentabilidad esperada, sin ningún amortiguador.
+
+### Glide path (60/40 → 40/60)
+
+**Qué es.** Un *glide path* («senda de descenso», como la de un avión que aterriza) es un calendario fijado de antemano que **baja el peso de la bolsa según se acerca la jubilación**. Es lo que hacen los fondos de ciclo de vida o con fecha objetivo. Aquí se empieza con un 60 % en bolsa a los 58 años y se llega al 40 % a los 67:
+
+| Edad | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Bolsa | 60 % | 58 % | 56 % | 54 % | 52 % | 50 % | 48 % | 46 % | 43 % | 40 % |
+
+**Para qué sirve.** Una caída a los 59 deja ocho años para recuperarse; la misma caída a los 66 obliga a empezar a retirar dinero de una cartera hundida. Es el *riesgo de secuencia*: importa cuándo llega la caída, no solo cuánto cae. Ejemplo aritmético: si la bolsa cae un 40 % a los 66 años y los bonos no se mueven, un 60/40 pierde un 24 % y el glide path, con un 43 % en bolsa, un 17 %.
+
+**Cómo se aplica.** Una vez al año, en el aniversario, se vende bolsa y se compran bonos hasta el peso que toca. No depende de previsiones ni de cómo vaya el mercado.
+
+**Qué cuesta.** Menos bolsa significa menos rentabilidad esperada. Y solo protege si lo que se compra es más estable que la bolsa: por eso importa **a qué tipo de bonos** se va.
+
+**Variantes probadas** (para el 60/40 fijo y para el glide path):
+
+- **Bonos largos** (`TLT`, Tesoro de EE. UU. a más de 20 años): dan más renta, pero su precio cae mucho cuando suben los tipos.
+- **Letras del Tesoro** (`BIL`, vencimiento muy corto): apenas oscilan y rinden poco.
 
 ---
 
@@ -84,18 +126,55 @@ Ejemplo con una orden de 25.000 USD al inicio del periodo: Fixed 1,00-1,93 USD; 
 - Métricas: CAGR, volatilidad anualizada, Sharpe (sin tasa libre de riesgo: media/desviación × √252), caída máxima, peor y mejor año natural.
 - No incluye horquilla ni impuestos.
 
-### Reproducir
-```bash
-cd qlib
-.venv/bin/python work/estrategias/permanent_portfolio.py --cost fixed|tiered|lite
-# o abrir work/estrategias/permanent_portfolio.ipynb y ejecutarlo entero (tiene salidas y 3 gráficos)
-```
+### Cómo ejecutarlo
+
+Las simulaciones se ejecutan en **Ubuntu (WSL)**, donde está el dataset (`~/.qlib/qlib_data/us_data`), con el entorno de conda **`qlib`**.
+
+1. Abre Ubuntu, entra en el proyecto y activa el entorno:
+
+   ```bash
+   cd /mnt/d/src/qlib
+   conda activate qlib
+   ```
+
+2. Comprueba que están los datos. Debe salir la última fecha disponible:
+
+   ```bash
+   tail -1 ~/.qlib/qlib_data/us_data/calendars/day.txt
+   ```
+
+3. Lanza la simulación que quieras:
+
+   ```bash
+   # Todas las estrategias con el mismo método: tablas de §0 y §3.6
+   python work/estrategias/comparar_estrategias.py --cost fixed --capital 50000
+
+   # Solo glide path frente a 60/40 fijo, con bonos largos o con letras del Tesoro
+   python work/estrategias/glide_path.py --cost fixed --capital 50000 --bond TLT
+   python work/estrategias/glide_path.py --cost fixed --capital 50000 --bond BIL
+
+   # Cartera Permanente en el periodo completo (§3.1)
+   python work/estrategias/permanent_portfolio.py --cost fixed
+   ```
+
+| Opción | Valores | Qué cambia |
+|---|---|---|
+| `--cost` | `fixed`, `tiered`, `lite` | Tarifa de Interactive Brokers |
+| `--capital` | una cantidad en USD | Capital inicial (no existe en `permanent_portfolio.py`) |
+| `--bond` | `TLT`, `BIL` | Pata de bonos (solo en `glide_path.py`) |
+
+- **Fechas**: el periodo está fijado en `START` y `END`, dentro de `permanent_portfolio.py`. Para usar datos más recientes hay que cambiar `END`; las cifras de este documento cambiarán.
+- **Memoria**: Ubuntu tiene unos 8 GB. Mejor no lanzarlo a la vez que un entrenamiento.
+- **Notebook**: `work/estrategias/permanent_portfolio.ipynb`. La sección 11 es la del glide path, ya ejecutada.
+- **Pruebas** (usan datos sintéticos; necesitan `pip install pytest`): `python -m pytest work/estrategias/test_glide_path.py work/estrategias/test_comparar_estrategias.py`
 
 ---
 
 ## 3. Resultados
 
 ### 3.1 Métricas (100.000 USD iniciales, 2007-05-30 → 2026-12-15)
+
+Estas tablas (§3.1 a §3.5) miden **una sola inversión de 19,5 años**. Para comparar estrategias a 9 años, usar §3.6.
 
 | Estrategia | CAGR % | Vol % | Sharpe | MaxDD % | Peor año % | Mejor año % |
 |---|---:|---:|---:|---:|---:|---:|
@@ -176,23 +255,60 @@ Nota: con 10.000 el mínimo de 1 USD por orden de IBKR pesa algo más — PP 35.
 
 **Lectura**: el PP no es "ganar todos los años". Normalmente una pata compensa a otra; cuando el régimen castiga a dos a la vez (2013: bonos y oro; 2022: acciones y bonos), el año sale negativo pero moderado. El coste real de esos años no es la pérdida sino la **oportunidad perdida** (en 2013 el PP se quedó 35 puntos por detrás del índice).
 
-### 3.6 Ventanas móviles de 9 años (58 → 67), 2007-2026
+### 3.6 Comparación común: 50.000 USD durante 9 años (58 → 67)
 
-| Estrategia | Mediana | Peor | Mejor | Percentil 10 |
+**Método.** Se simula entrar cada mes desde mayo de 2007 y salir 9 años después: 128 ventanas, la última hasta el 2026-12-01. Todas las estrategias comparten fechas, capital, comisiones (IBKR Fixed), rentabilidad total con dividendos e **inflación observada** en cada ventana (CPI de FRED). El 60/40, el glide path y el PP se revisan en cada aniversario de la entrada; el PP, además, cuando una pata sale de la banda 15-35 %. No hay aportaciones, impuestos ni horquilla.
+
+**Rentabilidad y capital final (mediana de las 128 ventanas)**
+
+| Estrategia | Nominal anual | Real anual | Capital nominal (USD) | Capital real (USD) |
 |---|---:|---:|---:|---:|
-| PP | 5,8 % | 4,0 % | 9,0 % | 4,8 % |
-| 60/40 | 9,4 % | 6,4 % | 14,1 % | 7,9 % |
-| SPY | 13,5 % | 5,5 % | 19,4 % | 9,2 % |
+| 100 % SPY | 13,44 % | 10,81 % | 155.607 | 125.901 |
+| 60/40 fijo (`TLT`) | 9,08 % | 6,53 % | 109.284 | 88.349 |
+| Glide path (`TLT`) | 7,98 % | 6,02 % | 99.767 | 84.621 |
+| 60/40 fijo (`BIL`) | 8,44 % | 6,09 % | 103.662 | 85.089 |
+| Glide path (`BIL`) | 7,48 % | 5,11 % | 95.726 | 78.296 |
+| PP | 5,83 % | 3,79 % | 83.249 | 69.861 |
 
-Sobre 50.000 €, a 9 años y con los CAGR realizados:
+El capital real está en dólares del mes de entrada: es lo que se podría comprar. Cada mediana se calcula por separado, así que la nominal y la real pueden venir de ventanas distintas.
 
-| Estrategia | Nominal | Real (2,5 % inflación) |
+**Qué pasó en las ventanas malas**
+
+| Estrategia | Capital nominal, peor | Capital real, peor | Capital real, percentil 10 | Caída máxima, mediana | Caída máxima, peor | Caída en los 3 últimos años, mediana | Ídem, peor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 100 % SPY | 82.351 | 71.042 | 94.559 | −33,7 % | −55,2 % | −19,4 % | −33,7 % |
+| 60/40 fijo (`TLT`) | 87.650 | 67.408 | 74.689 | −24,1 % | −28,7 % | −15,8 % | −27,7 % |
+| Glide path (`TLT`) | 77.917 | 59.923 | 65.266 | −24,3 % | −29,8 % | −15,6 % | −29,8 % |
+| 60/40 fijo (`BIL`) | 71.333 | 61.537 | 72.031 | −21,2 % | −34,7 % | −11,8 % | −21,8 % |
+| Glide path (`BIL`) | 65.626 | 56.922 | 67.424 | −17,5 % | −34,0 % | −9,0 % | −17,8 % |
+| PP | 72.618 | 56.124 | 59.821 | −13,4 % | −17,9 % | −10,4 % | −17,9 % |
+
+**Glide path menos 60/40 fijo, en la misma ventana y con los mismos bonos**
+
+| | Con `TLT` | Con `BIL` |
 |---|---:|---:|
-| PP | ~89.000 € | ~71.000 € |
-| 60/40 | ~100.000 € | ~81.000 € |
-| SPY | ~118.000 € | ~94.000 € |
+| Capital final nominal, diferencia mediana | −9.065 USD | −8.120 USD |
+| Ventanas en que el glide path acaba con más capital | 2 % | 0 % |
+| Caída máxima de toda la ventana, diferencia mediana | 0,0 pp | 2,0 pp menos |
+| Ventanas en que cae menos | 48 % | 89 % |
+| Caída en los 3 últimos años, diferencia mediana | 0,1 pp menos | 3,3 pp menos |
+| Ventanas en que cae menos en ese tramo | 54 % | 100 % |
 
-**Aviso**: los CAGR realizados de este periodo son sesgados al alza (bolsa americana y oro en un ciclo excepcional). Para planificar, no usar 10 % anual para la bolsa: 4-5 % real es una referencia prudente.
+#### Por qué el glide path con bonos largos no protegió
+
+En 2022 los bonos largos cayeron **más** que la bolsa. Entre el 3 de enero y el 14 de octubre, `SPY` perdió un 24,3 %, `TLT` un 30,6 % y `BIL` ganó un 0,6 %. El glide path había cambiado bolsa por `TLT`, así que llegó a ese año con más peso en lo que más cayó.
+
+- En 56 de las 128 ventanas, el punto más bajo del glide path con `TLT` está en 2022.
+- Antes de 2022, la bolsa y `TLT` solían moverse en sentido contrario (correlación diaria −0,43). Desde 2022, no (+0,10).
+- Las ventanas que terminaron antes de 2022 dejaron 122.915 USD de mediana con el glide path (`TLT`). Las que terminaron después de la caída, 89.554 USD.
+
+Cuando la gran caída llega al principio, como en 2008, el glide path tampoco ayuda con ningún bono: las dos carteras tienen aún casi el mismo 60 % en bolsa.
+
+#### Cómo leer estas cifras
+
+- **No son una previsión.** En 19,5 años solo caben **2 ventanas de 9 años sin solaparse**, y dos consecutivas comparten el 99 % de los días. Los porcentajes de ventanas describen este periodo; no son probabilidades.
+- **La muestra favorece a la bolsa.** Para planificar, un 4-5 % real para la bolsa es una referencia más prudente que el 10,81 % de la tabla.
+- **Son dólares**, no euros. El resultado de un residente en la zona euro habría sido otro.
 
 ---
 
@@ -203,19 +319,35 @@ Sobre 50.000 €, a 9 años y con los CAGR realizados:
 ### Lo que manda a esta edad
 No es "qué estrategia da más", es **cuánta caída se aguanta sin tocar el dinero** hasta la jubilación y **qué retirada** se necesita después.
 
-- **100 % bolsa queda fuera**: una caída del 55 % (como 2008) a los 62 años no se recupera antes de empezar a retirar.
-- **PP puro**: protege muy bien (−17 % máx.) pero su ~4 % real deja 50.000 € en ~71.000 € reales en 9 años; y destina 50 % a coberturas (oro y liquidez) que no son motor de rentabilidad. Razonable si la aversión al riesgo es muy alta o si hay más capital del que se necesita retirar.
-- **60/40**: ~100.000 € nominales (~81.000 € reales) en 9 años, con −28 % de peor caída. A un 4 % de retirada son ~4.000 €/año: **es un complemento, no una pensión.** La pensión pública y las aportaciones de los 9 años que quedan pesan más que la elección de cartera: 2-3 k€/año aportados al 5 % añaden 25-30 k€.
+### Por qué esta estrategia y no otra
+
+La referencia de este plan es un **60/40 en euros con glide path**. Los datos respaldan una parte de esa elección y otra no.
+
+| Estrategia | A favor | En contra | Lectura |
+|---|---|---|---|
+| **100 % SPY** | La que más dio: 125.901 USD reales de mediana, y superó al 60/40 (`TLT`) en el 88 % de las ventanas | Caídas de hasta el −55 %, y del −34 % en los tres últimos años | Descartada por riesgo, no por resultado |
+| **PP** | La caída máxima más baja: −13 % de mediana, −18 % la peor | La que menos dio: 69.861 USD reales. Quedó por debajo del 60/40 (`TLT`) en el 99 % de las ventanas | Solo si evitar caídas pesa más que todo lo demás |
+| **60/40 fijo** | El punto intermedio: 85.000-88.000 USD reales de mediana | Caídas del −21 % al −24 % de mediana. Llega a los 67 con un 60 % en bolsa | **Respaldada por los datos** como cartera base |
+| **Glide path con bonos largos** | Ninguna ventaja medida en este periodo | Menos capital que el 60/40 y las mismas caídas | **No respaldada** |
+| **Glide path con renta fija corta** | Menos caída justo antes de jubilarse, en todas las ventanas (3,3 puntos de mediana) | Cuesta unos 8.100 USD de capital final (mediana) | Un seguro: razonable solo si se acepta el precio |
+
+**100 % bolsa.** En estas ventanas incluso la peor entrada acabó con más capital real que la peor del 60/40 (`TLT`): 71.042 frente a 67.408 USD. El argumento en contra no es ese resultado, sino que exige aguantar una caída del 55 % sin vender y que otra muestra puede no recuperarse a tiempo.
+
+**60/40 como base.** Reduce mucho las caídas de la bolsa sin renunciar a tanto crecimiento como el PP.
+
+**Glide path como decisión aparte.** Si el objetivo fuera solo acabar con más dinero, los datos favorecen al 60/40 fijo. El motivo para usar el glide path es otro: no llegar a los 67 expuesto a una caída fuerte de la bolsa. Que el dinero vaya a renta fija corta no se elige porque rindiera más, ya que su mediana es inferior a la de `TLT`. Se elige porque es la que cumple esa función: los bonos largos añaden su propio riesgo cuando suben los tipos.
+
+En cualquier caso, el capital es **un complemento, no una pensión**: retirar un 4 % anual de 78.000-88.000 USD reales son unos 3.100-3.500 USD al año. La pensión pública y las aportaciones de los 9 años que quedan pesan más que la elección de cartera: 2-3 k€/año aportados al 5 % añaden 25-30 k€.
 
 ### Qué haría yo
 1. **Cartera de referencia: 60/40 en euros** (renta variable global en EUR + renta fija europea), no en dólares: la simulación en USD de este documento es una referencia, no una cartera invertible para un residente en euros (riesgo de divisa aleatorio: en este periodo el dólar se depreció un 21 %).
-2. **Glide path**: bajar el peso de la bolsa de forma preestablecida, ~2 puntos al año, hasta ~40/60 a los 67, y **construir un colchón** de 3-5 años de retiradas en renta fija corta o liquidez en los últimos años (para no vender bolsa en un año malo).
+2. **Glide path, solo si se acepta su coste**: bajar el peso de la bolsa de forma preestablecida, ~2 puntos al año, hasta ~40/60 a los 67. Lo que sale de la bolsa debe ir a **renta fija corta o liquidez, no a bonos largos** (§3.6). Con ello se puede **construir un colchón** de 3-5 años de retiradas en renta fija corta o liquidez en los últimos años (para no vender bolsa en un año malo).
 3. **Seguir aportando** y no tocar el capital; revisar una vez al año, sin decisiones improvisadas.
 4. **Fiscalidad y vehículo** antes de ejecutar: fondos (traspaso sin tributar en España) frente a ETFs (tributan en cada venta); retención de dividendos de EE. UU.; y que IBKR no permite traspasos de fondos españoles. Consultar a un asesor fiscal.
 
 ### Glide path propuesto (ejemplo)
 
-| Edad | Bolsa | Bonos / liquidez |
+| Edad | Bolsa | Renta fija corta / liquidez |
 |---|---:|---:|
 | 58 (hoy) | 60 % | 40 % |
 | 62 | 52 % | 48 % |
@@ -226,6 +358,8 @@ No es "qué estrategia da más", es **cuánta caída se aguanta sin tocar el din
 Variante a considerar (**"bond tent"**): subir el peso de bonos hasta ~70 % justo antes y durante los primeros años de jubilación (el momento de mayor riesgo de secuencia) y después volver a subir la bolsa.
 
 ### Comprobación con los datos: glide path frente a 60/40 fijo
+
+> Esta sección usa solo bonos largos (`TLT`). En §3.6 están las demás estrategias, la variante con letras del Tesoro (`BIL`) y el papel de la caída de `TLT` en 2022.
 
 `work/estrategias/glide_path.py` (191 líneas, pruebas en `test_glide_path.py`) simula entrar a los 58 y
 llegar a los 67 con las dos carteras: misma pata (SPY/TLT), mismo calendario de rebalanceo (cada
@@ -271,6 +405,8 @@ Ventana a ventana y distribución completa: **sección 11 del notebook**
 ## 5. Limitaciones del análisis
 
 - **Muestra sesgada**: 2007-2026 fue una etapa excepcional para la bolsa americana (10 % anual nominal!) y para el oro (8,9 %). Los retornos futuros no tienen por qué parecerse.
+- **Glide path sin validar en euros**: la conclusión sobre renta fija corta sale de letras del Tesoro de EE. UU. (`BIL`). Falta repetirla con renta fija europea.
+- **Solo hasta los 67**: la comparación de §3.6 no simula las retiradas posteriores, que es donde el riesgo de secuencia pesa más.
 - **Todo en dólares**: SPY/TLT/BIL/GLD son activos estadounidenses; no hay simulación en euros con instrumentos europeos (ver TODO).
 - **No incluido**: horquilla de compra-venta, impuestos, costes de los fondos, y el coste de gestión de los ETFs.
 - **Proxies**: el PP original no usaba ETFs (no existían) sino bonos y oro directos. `BIL` (letras del Tesoro) podría sustituirse por `SHY` (1-3 años, existe desde 2002 y da algo más de rentabilidad y duración).
@@ -285,6 +421,8 @@ Ventana a ventana y distribución completa: **sección 11 del notebook**
 - [ ] **Simular en euros**: descargar y guardar `DEXUSEU` (USD/EUR) en `work/estrategias/data/` y calcular retornos en EUR y el efecto divisa; evaluar cobertura (EUR-hedged) para la parte de bolsa y bonos.
 - [ ] **España: fondos, traspasos y fiscalidad** — fondos vs ETFs (traspaso sin tributar en España frente a tributar en cada venta), retención de dividendos de EE. UU. (W-8BEN 15 %), ETFs UCITS irlandeses de acumulación, y que IBKR no ofrece traspasos de fondos españoles. **Consultar asesor fiscal.**
 - [x] **Simulación del glide path** (60/40 → 40/60) frente a 60/40 fijo en ventanas de 9 años: hecha con `us_data` (128 ventanas). Resultado: −9.065 USD de mediana a favor del 60/40 fijo y **caída máxima sin mejora apreciable** (mediana 0,00 pp); el glide path gana en el 1,6 % de las ventanas. Detalle y conclusiones en §4; código en `work/estrategias/glide_path.py`, pruebas en `test_glide_path.py`, sección 11 del notebook ejecutada.
+- [x] **Comparar todas las estrategias con el mismo método** (`comparar_estrategias.py`, §3.6), incluido el glide path hacia letras del Tesoro (`BIL`).
+- [ ] **Simular la fase de retirada** (67 años en adelante): cuánto dura el capital con cada estrategia.
 - [ ] **Revisar el convenio de `$change`** en los datasets europeos (allí sí es retorno total) y en cualquier backtest que lo use como retorno.
 - [ ] Probar `SHY` en lugar de `BIL` para la pata de liquidez y evaluar el coste de la horquilla.
 - [ ] Actualizar los resultados cuando el dataset `us_data` se refresque (hoy llega al 2026-12-16).
@@ -299,12 +437,13 @@ Ventana a ventana y distribución completa: **sección 11 del notebook**
 | `work/estrategias/permanent_portfolio.py` | Script: datos, comisiones IBKR, simulación, métricas, CPI |
 | `work/estrategias/permanent_portfolio.ipynb` | Notebook didáctico (12 secciones, tablas, 5 gráficos) |
 | `work/estrategias/glide_path.py` | Script: glide path 60/40 → 40/60 frente a 60/40 fijo en ventanas de 9 años (pruebas en `test_glide_path.py`) |
+| `work/estrategias/comparar_estrategias.py` | Script: todas las estrategias con el mismo método (§3.6; pruebas en `test_comparar_estrategias.py`) |
 | `work/estrategias/data/CPIAUCSL.csv` | CPI de FRED (cacheado; se descarga si falta) |
 | `~/.qlib/qlib_data/us_data` | Dataset de EE. UU. de QLib (SPY, TLT, BIL, GLD y 15.480 tickers más) |
 | `Universos_Qlib.md` | Catálogo de universos y datasets del proyecto |
 
 ---
 
-*Documento generado el 2026-12-25 a partir del estado real del repositorio y de las
+*Documento generado el 2026-12-25 y ampliado el 2026-12-26 a partir del estado real del repositorio y de las
 comprobaciones en vivo (precios, tarifas de IBKR, FRED). Cualquier decisión de inversión
 requiere un asesor financiero registrado y, para la parte fiscal, un asesor fiscal.*
