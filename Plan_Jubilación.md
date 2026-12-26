@@ -50,6 +50,7 @@
 - 100 % SPY: **10,04 % anual / 7,31 % real**, volatilidad 19,7 %, Sharpe 0,58, caída máxima **−55 %**.
 - Comisiones de IBKR: irrelevantes (~3 pb al año; 20 rebalanceos en 19,5 años).
 - Para 50.000 € a 9 años de la jubilación, la referencia sigue siendo **un 60/40 en euros**, con glide path hacia renta fija corta solo si se acepta su coste (ver §4).
+- **Fondos o ETFs**: con la fiscalidad española, los fondos traspasables ganan por poco: de 0 a unos 170 € vendiendo todo a los 67 y de unos 200 a 1.100 € retirando durante 20 años (medianas simuladas, §4). Los gastos pesan tanto o más.
 
 ---
 
@@ -505,7 +506,7 @@ En cualquier caso, el capital es **un complemento, no una pensión**: retirar un
 1. **Cartera de referencia: 60/40 en euros** (renta variable global en EUR + renta fija europea), no en dólares: la simulación en USD de este documento es una referencia, no una cartera invertible para un residente en euros (riesgo de divisa aleatorio: en este periodo el dólar se depreció un 21 %). La versión en euros (§3.7) respalda la misma elección.
 2. **Glide path, solo si se acepta su coste**: bajar el peso de la bolsa de forma preestablecida, ~2 puntos al año, hasta ~40/60 a los 67. Lo que sale de la bolsa debe ir a **renta fija corta o liquidez, no a bonos largos** (§3.6). Con ello se puede **construir un colchón** de 3-5 años de retiradas en renta fija corta o liquidez en los últimos años (para no vender bolsa en un año malo).
 3. **Seguir aportando** y no tocar el capital; revisar una vez al año, sin decisiones improvisadas.
-4. **Fiscalidad y vehículo** antes de ejecutar: fondos (traspaso sin tributar en España) frente a ETFs (tributan en cada venta); retención de dividendos de EE. UU.; y que IBKR no permite traspasos de fondos españoles. Consultar a un asesor fiscal.
+4. **Vehículo: fondos indexados traspasables**, si sus gastos son parecidos a los de los ETFs. La ventaja fiscal es pequeña (ver «Fondos o ETFs» más abajo) y un fondo caro la anula. Falta confirmar si IBKR hace traspasos sin tributar. Consultar a un asesor fiscal.
 
 ### Glide path propuesto (ejemplo)
 
@@ -585,6 +586,107 @@ patas, con rebalanceo anual al peso objetivo y comisiones IBKR Fixed. Cuatro car
 _de_ la crisis financiera). Es un test exigente pero es una única historia: todo en USD, sin horquilla, impuestos
 ni otras rentas.
 
+### Fondos o ETFs: qué cambia con la fiscalidad española
+
+*Normativa consultada el 2026-12-26; IRPF de territorio común (País Vasco y Navarra tienen reglas propias). No es asesoramiento fiscal ni financiero.*
+
+**Para esta cartera, la ventaja fiscal de los fondos es pequeña: entre 0 y unos 170 € si se vende todo a los 67, y entre unos 200 y 1.100 € si se retira poco a poco durante 20 años** (medianas, 50.000 € iniciales). Rebalancear con ETFs adelanta impuestos, pero casi todo lo que se paga antes se deja de pagar después.
+
+- **Preferencia: fondos indexados traspasables**, si sus gastos son parecidos a los de los ETFs. No pierden en fiscalidad, evitan declarar ventas cada año y permiten cambiar de estrategia sin pasar por Hacienda.
+- **Los gastos pesan tanto o más.** Pagar 0,10 puntos más al año cuesta unos 470-550 € en 9 años. Un fondo caro anula la ventaja.
+- **No compensa** cambiar de ETFs a fondos vendiendo con muchas ganancias solo por este motivo.
+
+#### Reglas vigentes
+
+| Cuestión | Fondo traspasable | ETF |
+|---|---|---|
+| Cambiar de un producto a otro | No tributa: conserva coste y fecha de compra [1][2] | Tributa la ganancia, también en ETFs extranjeros desde 2022 [3] |
+| Vender para cobrar | Tributa la ganancia; salen primero las participaciones más antiguas (FIFO) [1] | Igual |
+| Retención al vender | 19 % de la ganancia [1] | Sin retención con carácter general; se paga en la declaración *(sin verificar en fuente oficial)* |
+| Pérdidas | Compensan ganancias, y las sobrantes, los 4 años siguientes [1] | Igual |
+| Fallecimiento | La ganancia acumulada no paga IRPF; puede haber Impuesto de Sucesiones [4] | Igual |
+
+**Tipos del ahorro:** 19 % hasta 6.000 €, 21 % hasta 50.000 €, 23 % hasta 200.000 €, 27 % hasta 300.000 € y 30 % desde ahí. La Agencia Tributaria publica la escala de 2025 [5]; para 2026, una guía de noviembre recoge la misma [6].
+
+**Para que un traspaso no tribute** [1][2]:
+
+- El dinero va de un fondo a otro sin pasar por tu cuenta. La orden se da en la entidad de destino.
+- Un fondo extranjero debe estar registrado en la CNMV y operarse a través de una entidad comercializadora registrada.
+- Ni el origen ni el destino pueden ser un ETF.
+
+**Interactive Brokers.** No he encontrado confirmación oficial de que haga traspasos sin tributar para residentes en España; un usuario indicó en 2022 que no. Para fondos, pregúntalo por escrito o usa una entidad española. Además, con valores en el extranjero por más de 50.000 € a 31 de diciembre puede haber que presentar el modelo 720 [7].
+
+#### Cuánto queda después de impuestos
+
+**Método.** 1.000 trayectorias simuladas, las mismas para los dos vehículos. 50.000 € a los 58, rebalanceo anual y venta total a los 67, o retirada durante 20 años con un 40 % en bolsa. Con ETFs, cada venta tributa por FIFO y el impuesto sale de la cartera. La ventaja es lo que cobra de más quien usa fondos.
+
+- **Prudente:** bolsa 6 % anual, renta fija corta 2 %.
+- **Alto:** bolsa 10 %, renta fija corta 2 %.
+
+| Cartera y salida | Prudente: neto con fondos | Ventaja de los fondos | Alto: neto con fondos | Ventaja de los fondos |
+|---|---:|---:|---:|---:|
+| 60/40, venta total | 66.170 € | 5 € | 78.905 € | 9 € |
+| Glide path, venta total | 65.020 € | −2 € | 75.726 € | 1 € |
+| 60/40, venta total y otras ganancias* | 66.050 € | 58 € | 78.785 € | 101 € |
+| Glide path, venta total y otras ganancias* | 64.900 € | 66 € | 75.606 € | 167 € |
+| 60/40, retirada en 20 años | 88.980 € | 278 € | 124.710 € | 601 € |
+| Glide path, retirada en 20 años | 87.585 € | 305 € | 119.587 € | 874 € |
+| Glide path, retirada y otras ganancias* | 86.657 € | 341 € | 118.034 € | 1.061 € |
+
+\* Con 6.000 € de otras ganancias del ahorro cada año. En la retirada, el neto es la suma nominal de lo cobrado en 20 años. Cada columna es una mediana calculada por separado.
+
+- **Por qué se compensa.** El glide path con ETFs paga unos 760 € (prudente) o 1.480 € (alto) antes de los 67. Esas ventas suelen tributar al 19 %. Con fondos, toda la ganancia aflora junta al final y una parte sube al 21 %.
+- **El caso desfavorable.** En una de cada diez trayectorias, la ventaja en la retirada supera unos 1.000-1.400 € (prudente) o 1.900-3.400 € (alto).
+- **Aportar reduce las ventas.** Con 3.000 € al año dirigidos a lo que esté por debajo de su peso, el impuesto previo del 60/40 baja de 493 a 245 € (prudente).
+
+#### Productos y gastos
+
+| Pata | Fondo | Gastos | ETF usado en la simulación en euros | Gastos |
+|---|---|---:|---|---:|
+| Bolsa mundial | Fidelity MSCI World, IE00BYX5NX33 [8] | 0,12 % | EUNL, IE00B4L5Y983 [9] | 0,20 % |
+| Renta fija corta | Vanguard Global Short-Term Bond, cubierto a euros, IE00BH65QK91 [10] | 0,15 % | DBXP, LU0290356871 [11] | 0,10 % |
+| **60/40** | | **0,13 %** | | **0,16 %** |
+
+- Los fondos de renta fija no son equivalentes: el de Vanguard lleva bonos de todo el mundo, públicos y privados, y el ETF solo deuda pública de la zona euro a 1-3 años. No he encontrado un fondo indexado barato equivalente al ETF.
+- Son ejemplos para comparar gastos, no una recomendación de compra. Un artículo de diciembre indica que MyInvestor no cobra custodia, compraventa ni traspaso en fondos, y un 0,12 % por operación en ETFs (mínimo 1 €) [12]. Confirma las tarifas y la disponibilidad antes de contratar.
+- **Un ETF mixto** evita vender para rebalancear, porque lo hace por dentro. Vanguard LifeStrategy 60 (IE00BMVB5P51) cuesta un 0,25 % [13], pero no sigue el glide path ni invierte solo en renta fija corta.
+
+#### Dos novedades que pueden pesar más que esta elección
+
+1. **Cuenta Financia Europa** (Real Decreto-ley 29/2026). Las ganancias no tributan hasta retirar. Con más de cinco años de antigüedad, quedan exentos los primeros 10.000 € de ganancia y el 20 % del resto [14]. Esos 10.000 € ahorrarían hasta 1.980 € con los tipos actuales, si no hay otras ganancias.
+   - **Aún no se puede contratar**: falta una orden ministerial, sin fecha.
+   - Los fondos y ETFs deben tener al menos un 70 % en activos europeos [15]. Un fondo de bolsa mundial no cumple.
+   - Solo admite dinero nuevo. Obligaría a concentrar parte de la bolsa en Europa.
+2. **Renta vitalicia a partir de los 65.** La ganancia de vender cualquier bien queda exenta si lo obtenido se destina en seis meses a una renta vitalicia, con un máximo de 240.000 € [16]. A cambio, se pierde la disponibilidad del dinero.
+
+#### Limitaciones de este cálculo
+
+- Las rentabilidades son supuestos, no previsiones. Los tipos se mantienen fijos durante casi 30 años, algo improbable.
+- No incluye comisiones de compraventa, diferencias de gastos, mínimo personal, regla de recompra ni retenciones.
+- No he podido leer el artículo 94 de la Ley del IRPF en el BOE. Las reglas de traspaso salen de la CNMV y la Agencia Tributaria; los requisitos de los fondos extranjeros, de una guía privada.
+- Antes de mover dinero, conviene confirmarlo con un asesor fiscal.
+
+#### Fuentes de esta sección
+
+1. [CNMV, guía de fiscalidad de los fondos de inversión 2026](https://www.cnmv.es/DocPortal/Publicaciones/Guias/GuiaFiscalidadFondosInversion2026.pdf)
+2. [Guía Fiscal, requisitos del traspaso](https://guiafiscal.es/inversiones/fondos-de-inversion-fiscalidad-2026-guia/)
+3. [Agencia Tributaria, ETFs desde 2022](https://sede.agenciatributaria.gob.es/Sede/irpf/novedades-impuesto/novedades-normativa/ley-medidas-prevencion-lucha-contra-fiscal.html)
+4. [Agencia Tributaria, transmisiones por fallecimiento](https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2024/c11-ganancias-perdidas-patrimoniales/concepto/delimitacion-negativa/transmisiones-lucrativas-causa-muerte-contribuyente.html)
+5. [Agencia Tributaria, escala estatal del ahorro](https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c15-calculo-impuesto-determinacion-cuotas-integras/gravamen-base-liquidable-ahorro/gravamen-estatal.html) (es la mitad del tipo total)
+6. [Rankia, repaso fiscal de fin de 2026](https://www.rankia.com/blog/gestion-patrimonial-asset-allocation/7556734-checklist-fiscal-fin-ano-2026-que-revisar-antes-31-diciembre)
+7. [Agencia Tributaria, límite del modelo 720](https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/declaraciones-informativas/modelo-720-decla_____sobre-bienes-derechos-extranjero_/preguntas-frecuentes/forma-calcular-limite-que-obliga-declarar.html)
+8. [Rankia, fondos indexados](https://www.rankia.com/blog/etf/5454741-mejores-fondos-indexados-para-invertir-espana)
+9. [justETF, EUNL](https://www.justetf.com/en/etf-profile.html?isin=IE00B4L5Y983)
+10. [Vanguard, ficha del fondo de corto plazo](https://fund-docs.vanguard.com/Global_Short-Term_Bond_Index_Fund_9262_EUR_ES_INT_IRISH.pdf)
+11. [justETF, DBXP](https://www.justetf.com/en/etf-profile.html?isin=LU0290356871)
+12. [Rankia, MyInvestor](https://www.rankia.com/blog/fondos-inversion/4586658-myinvestor-analisis-opiniones)
+13. [Vanguard, LifeStrategy 60](https://fund-docs.vanguard.com/LifeStrategy_60_Equity_UCITS_ETF_EUR_Accumulating_9494_EU_INT_EN.pdf)
+14. [Agencia Tributaria, Real Decreto-ley 29/2026](https://sede.agenciatributaria.gob.es/Sede/irpf/novedades-impuesto/novedades-normativa-2026/real-decreto-ley-29-2026.html)
+15. [Texto del Real Decreto-ley 29/2026](https://www.congreso.es/constitucion/ficheros/leyes_espa/rdl_029_2026.pdf)
+16. [Agencia Tributaria, folleto para mayores de 65 años](https://sede.agenciatributaria.gob.es/static_files/Sede/Biblioteca/Folleto/Renta_2024/Mayores_65_Renta_2024.pdf)
+
+Cálculo: `python work/estrategias/fiscalidad_fondos_etf.py --escenario prudente` (o `alto`); no usa datos de Qlib. Pruebas en `test_fiscalidad_fondos_etf.py`.
+
 ### Lo que cambiaría la conclusión (y no sé)
 - Gastos previstos y pensión pública; otros ahorros e inmuebles; si se piensa retirar antes de los 67.
 - Tolerancia real al riesgo: ¿qué harías si la cartera cae un 25 %?
@@ -599,7 +701,7 @@ ni otras rentas.
 - **En euros hay poca historia**: §3.7 confirma la conclusión sobre renta fija corta, pero con una sola ventana de 9 años sin solape (dos si se empieza en 2008).
 - **Solo hasta los 67**: la comparación de §3.6 no simula las retiradas posteriores, que es donde el riesgo de secuencia pesa más.
 - **En dólares, salvo §3.7**: las secciones 3.1 a 3.6 y la fase de retirada usan activos estadounidenses (SPY/TLT/BIL/GLD).
-- **No incluido**: horquilla de compra-venta, impuestos, costes de los fondos, y el coste de gestión de los ETFs.
+- **No incluido** en las comparaciones de §3: horquilla de compra-venta, impuestos (se estiman aparte en §4), costes de los fondos, y el coste de gestión de los ETFs.
 - **Proxies**: el PP original no usaba ETFs (no existían) sino bonos y oro directos. `BIL` (letras del Tesoro) podría sustituirse por `SHY` (1-3 años, existe desde 2002 y da algo más de rentabilidad y duración).
 - **2026 parcial** (hasta el 15-12) y **2007 parcial** (desde el 30-05).
 - **CPI mensual**: la rentabilidad real se compara con la inflación del mes de inicio y del mes final.
@@ -611,7 +713,9 @@ ni otras rentas.
 - [x] **Repetir en euros con ETFs UCITS** (`comparar_estrategias_eur.py`, §3.7): 60/40, glide path y PP, con bolsa mundial y europea. Confirma la conclusión en dólares.
 - [ ] **Cobertura de divisa**: evaluar la bolsa mundial cubierta a euros (EUR-hedged) frente a sin cubrir.
 - [ ] **Fase de retirada en euros**: la de §4 sigue solo en dólares.
-- [ ] **España: fondos, traspasos y fiscalidad** — fondos vs ETFs (traspaso sin tributar en España frente a tributar en cada venta), retención de dividendos de EE. UU. (W-8BEN 15 %), ETFs UCITS irlandeses de acumulación, y que IBKR no ofrece traspasos de fondos españoles. **Consultar asesor fiscal.**
+- [x] **España: fondos o ETFs después de impuestos** (`fiscalidad_fondos_etf.py`, §4): la ventaja de los fondos es pequeña en esta cartera.
+- [ ] **Antes de contratar**: preguntar a IBKR si hace traspasos de fondos sin tributar, aclarar la retención de dividendos de EE. UU. dentro de los ETFs UCITS y **consultar a un asesor fiscal**.
+- [ ] **Seguir la cuenta Financia Europa** (Real Decreto-ley 29/2026): el 2026-12-26 aún no se podía contratar.
 - [x] **Simulación del glide path** (60/40 → 40/60) frente a 60/40 fijo en ventanas de 9 años: hecha con `us_data` (128 ventanas). Resultado: −9.065 USD de mediana a favor del 60/40 fijo y **caída máxima sin mejora apreciable** (mediana 0,00 pp); el glide path gana en el 1,6 % de las ventanas. Detalle y conclusiones en §4; código en `work/estrategias/glide_path.py`, pruebas en `test_glide_path.py`, sección 11 del notebook ejecutada.
 - [x] **Comparar todas las estrategias con el mismo método** (`comparar_estrategias.py`, §3.6), incluido el glide path hacia letras del Tesoro (`BIL`).
 - [x] **Simular la fase de retirada** (67 años en adelante): hecha, sección 12 del notebook (100.000 USD, retirada mensual ajustada por CPI, rebalanceo anual, comisiones IBKR). Con el 4 % ninguna cartera se agota en 19,7 años; capital mínimo 45,6 k (SPY) frente a 92,6 k (PP); tasa máxima 6,9–7,8 % (cifra del periodo, no planificable). Detalle en §4.
@@ -631,6 +735,7 @@ ni otras rentas.
 | `work/estrategias/glide_path.py` | Script: glide path 60/40 → 40/60 frente a 60/40 fijo en ventanas de 9 años (pruebas en `test_glide_path.py`) |
 | `work/estrategias/comparar_estrategias.py` | Script: todas las estrategias con el mismo método (§3.6; pruebas en `test_comparar_estrategias.py`) |
 | `work/estrategias/comparar_estrategias_eur.py` | Script: la misma comparación en euros con ETFs UCITS (§3.7; pruebas en `test_comparar_estrategias_eur.py`) |
+| `work/estrategias/fiscalidad_fondos_etf.py` | Script: fondos traspasables frente a ETFs después de impuestos (§4; pruebas en `test_fiscalidad_fondos_etf.py`) |
 | `work/estrategias/data/CPIAUCSL.csv` | CPI de FRED (cacheado; se descarga si falta) |
 | `work/estrategias/data/CP0000ESM086NEST.csv`, `CP0000EZCCM086NEST.csv` | IPCA de España y de la zona euro, de Eurostat a través de FRED (ídem) |
 | `~/.qlib/qlib_data/us_data` | Dataset de EE. UU. de QLib (SPY, TLT, BIL, GLD y 15.480 tickers más) |
