@@ -75,6 +75,7 @@ HE=F|agri|Cerdo magro
 # ETFs UCITS en Xetra, todos en EUR.  símbolo | grupo | nombre
 ETFS = """
 EXSA.DE|europe|STOXX Europe 600
+XSX6.DE|europe|STOXX Europe 600 (Xtrackers)
 LYP6.DE|europe|STOXX Europe 600 (Amundi)
 EUNK.DE|europe|MSCI Europe
 VGEU.DE|europe|FTSE Developed Europe
@@ -94,8 +95,13 @@ EXH4.DE|europe|Europe 600 Industria
 EXH9.DE|europe|Europe 600 Utilities
 EUNH.DE|europe|Deuda pública euro
 EUN5.DE|europe|Deuda corporativa euro
+XGLE.DE|europe|Deuda pública euro (Xtrackers)
+DBXP.DE|europe|Deuda pública euro 1-3 años
+DBXG.DE|europe|Deuda pública euro 25+ años
+XEON.DE|europe|Monetario euro (tipo a un día)
 EUNL.DE|global|MSCI World
 XDWD.DE|global|MSCI World (Xtrackers)
+DBXW.DE|global|MSCI World (Xtrackers Swap)
 VWCE.DE|global|FTSE All-World
 IUSQ.DE|global|MSCI ACWI
 IUSN.DE|global|MSCI World Small Cap
@@ -179,8 +185,9 @@ STOXX_CHANGES = """
 #   start: descarta lo anterior a esa fecha        drop: descarta esa sesión
 #   half:  split 2:1 sin aplicar antes de la fecha level: anula el salto de esa fecha
 #   double: precios anteriores a la mitad, con los dividendos sin dividir
+#   usd:   tramo inicio/fin que viene en dólares: se pasa a euros con el cambio del BCE
 #   ok:    movimiento real, no se avisa de él
-# drop, half, double y level solo actúan si el salto sigue ahí, por si Yahoo lo corrige.
+# drop, half, double, level y usd solo actúan si el salto sigue ahí, por si Yahoo lo corrige.
 FIXES = """
 6J=F|drop|2001-12-17|cierre diez veces menor, un solo día
 PL=F|start|2000-04-27|precios incoherentes en las primeras sesiones
@@ -196,6 +203,9 @@ DB1.DE|start|2001-06-01|serie anterior a otra escala
 DB1.DE|half|2007-06-11|split 2:1 sin aplicar
 VIV.PA|level|2024-12-09|escisión de Canal+, Havas y Louis Hachette
 VIV.PA|level|2024-12-16|escisión de Canal+, Havas y Louis Hachette
+DBXW.DE|usd|2008-01-02/2008-12-31|precios en dólares
+DBXW.DE|usd|2014-11-06/2014-12-03|precios en dólares
+DBXW.DE|usd|2025-10-24/2025-10-24|precios en dólares
 CL=F|ok|2020-04-21|tras el precio negativo del día 20
 NG=F|ok|2022-01-27|vencimiento
 NG=F|ok|2026-01-29|vencimiento
@@ -360,6 +370,35 @@ def _undouble(df, i):
     df["factor"] = new
 
 
+_RATES = {}
+
+
+def _ecb(currency):
+    """Cambio diario del BCE: unidades de la divisa por euro."""
+    if "ecb" not in _RATES:
+        url = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip"
+        _RATES["ecb"] = pd.read_csv(url, index_col="Date", parse_dates=True, na_values="N/A").sort_index()
+    return _RATES["ecb"][currency].dropna()
+
+
+def _usd_to_eur(df, start, end):
+    """Pasa a euros las sesiones de [start, end] que vengan en dólares. Devuelve si ha cambiado algo."""
+    rows = df.index[df["date"].between(start, end)]
+    if not len(rows) or rows[-1] + 1 not in df.index:
+        return False
+    k = _ecb("USD").reindex(df["date"][rows], method="ffill").to_numpy()
+    # Si al acabar el tramo el precio no salta lo que vale el dólar, ya está en euros
+    jump = df["close"][rows[-1]] / df["close"][rows[-1] + 1]
+    if abs(jump / k[-1] - 1) >= abs(jump - 1):
+        return False
+    # Sesiones sueltas del tramo que ya venían en euros: cotizan muy por debajo de sus vecinas
+    near = df["close"][rows].rolling(5, center=True, min_periods=1).median()
+    k = np.where(df["close"][rows] < 0.8 * near, 1.0, k)
+    for c in ["open", "high", "low", "close"]:
+        df.loc[rows, c] = df.loc[rows, c] / k
+    return True
+
+
 def repair(df, symbol):
     """Corrige dividendos falsos (automático) y los casos de FIXES. Se puede repetir sin efecto."""
     df, notes = df.copy(), []
@@ -376,6 +415,10 @@ def repair(df, symbol):
             if df["date"].iloc[0] < pd.Timestamp(day):
                 df = df[df["date"] >= day].reset_index(drop=True)
                 notes.append(f"{day} inicio: {why}")
+            continue
+        if kind == "usd":
+            if _usd_to_eur(df, *day.split("/")):
+                notes.append(f"{day} {why}")
             continue
         hit = df.index[df["date"] == day]
         if not len(hit) or hit[0] == 0:
@@ -395,15 +438,9 @@ def repair(df, symbol):
     return df, notes
 
 
-_RATES = {}
-
-
 def to_eur(df, currency, divisor=1):
     """Convierte a euros con el cambio diario del BCE (desde 1999)."""
-    if "ecb" not in _RATES:
-        url = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip"
-        _RATES["ecb"] = pd.read_csv(url, index_col="Date", parse_dates=True, na_values="N/A").sort_index()
-    rate = _RATES["ecb"][currency].dropna()
+    rate = _ecb(currency)
     df = df[df["date"] >= rate.index[0]].reset_index(drop=True)
     k = rate.reindex(df["date"], method="ffill").to_numpy() * float(divisor)
     for c in ["open", "high", "low", "close"]:

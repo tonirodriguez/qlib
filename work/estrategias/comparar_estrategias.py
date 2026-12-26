@@ -25,6 +25,7 @@ import glide_path as gp
 from permanent_portfolio import ASSETS, BAND_HIGH, BAND_LOW, TARGET, commission, load_cpi, load_data
 
 SPY, PP = "100 % SPY", "PP"
+BONDS = ("TLT", "BIL")
 LAST_YEARS = 3          # tramo final (de los 64 a los 67) en el que se mide aparte la caída
 
 
@@ -50,10 +51,12 @@ def simulate_pp(ret: pd.DataFrame, price: pd.DataFrame, rebal_idx, cost: str,
 
 
 def compare(ret: pd.DataFrame, price: pd.DataFrame, cpi: pd.Series, cost: str = "fixed",
-            capital: float = gp.CAPITAL) -> pd.DataFrame:
+            capital: float = gp.CAPITAL, stock: str = gp.STOCK, bonds=BONDS, pp=tuple(ASSETS)) -> pd.DataFrame:
     """Una fila por ventana y estrategia, con las columnas de `glide_path.rolling` y dos más:
-    el CAGR real y la caída máxima de los últimos `LAST_YEARS` años."""
-    cols = list(ASSETS)
+    el CAGR real y la caída máxima de los últimos `LAST_YEARS` años.
+
+    `stock`, `bonds` y `pp` (las cuatro patas del PP, o vacío para omitirlo) permiten usar otros ETFs."""
+    cols = list(dict.fromkeys([stock, *bonds, *pp]))
     ok = price[cols].notna().all(axis=1)
     ret, price = ret.loc[ok, cols], price.loc[ok, cols]
     if ret.iloc[1:].isna().any().any():
@@ -65,12 +68,13 @@ def compare(ret: pd.DataFrame, price: pd.DataFrame, cpi: pd.Series, cost: str = 
     rows = []
     for i0, i1, anniv in gp.windows(ret.index):
         r, p = ret.iloc[i0:i1 + 1], price.iloc[i0:i1 + 1]
-        curves = {SPY: (capital * np.cumprod(np.r_[1, 1 + r[gp.STOCK].to_numpy()[1:]]), 0.0)}
-        for bond in ("TLT", "BIL"):
-            pair = [gp.STOCK, bond]
+        curves = {f"100 % {stock}": (capital * np.cumprod(np.r_[1, 1 + r[stock].to_numpy()[1:]]), 0.0)}
+        for bond in bonds:
+            pair = [stock, bond]
             for name, w in paths.items():
                 curves[f"{name} ({bond})"] = gp.simulate_window(r[pair], p[pair], w, anniv, cost, capital)
-        curves[PP] = simulate_pp(r, p, anniv, cost, capital)
+        if pp:
+            curves[PP] = simulate_pp(r[list(pp)], p[list(pp)], anniv, cost, capital)
         for name, (eq, fees) in curves.items():
             real = eq[-1] * level[i0] / level[i1]
             rows.append({
@@ -85,6 +89,25 @@ def compare(ret: pd.DataFrame, price: pd.DataFrame, cpi: pd.Series, cost: str = 
     return pd.DataFrame(rows)
 
 
+def report(res: pd.DataFrame, bonds=BONDS, currency: str = "USD") -> None:
+    """Tablas de resultados de `compare`."""
+    for title, metric, dec in (("Rentabilidad nominal (% anual)", "CAGR %", 2),
+                               ("Rentabilidad real (% anual)", "CAGR real %", 2),
+                               (f"Capital final nominal ({currency})", "final", 0),
+                               (f"Capital final real ({currency} del mes de entrada)", "final real", 0),
+                               ("Caída máxima dentro de la ventana (%)", "MaxDD %", 2),
+                               (f"Caída máxima en los últimos {LAST_YEARS} años (%)", "MaxDD final %", 2)):
+        print(f"\n{title}:")
+        print(gp.summary(res, metric).round(dec).to_string())
+
+    print("\nGlide path menos 60/40 fijo, con los mismos bonos (mediana; % de ventanas a favor):")
+    for bond in bonds:
+        for metric, unit in (("final", currency), ("MaxDD %", "pp"), ("MaxDD final %", "pp")):
+            t = res.pivot(index="inicio", columns="cartera", values=metric)
+            d = t[f"Glide path ({bond})"] - t[f"60/40 fijo ({bond})"]
+            print(f"  {bond} {metric:14s} {d.median():+10,.2f} {unit:3s} ; {100 * (d > 1e-9).mean():.0f} %")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Compara todas las estrategias en ventanas de 9 años")
     ap.add_argument("--cost", default="fixed", choices=["fixed", "tiered", "lite"])
@@ -96,21 +119,7 @@ def main():
     first = res[res["cartera"] == SPY]
     print(f"{len(first)} ventanas de {gp.YEARS} años, {first['inicio'].min():%Y-%m-%d} a "
           f"{first['fin'].max():%Y-%m-%d} | {args.capital:,.0f} USD | IBKR {args.cost}")
-    for title, metric, dec in (("Rentabilidad nominal (% anual)", "CAGR %", 2),
-                               ("Rentabilidad real (% anual)", "CAGR real %", 2),
-                               ("Capital final nominal (USD)", "final", 0),
-                               ("Capital final real (USD del mes de entrada)", "final real", 0),
-                               ("Caída máxima dentro de la ventana (%)", "MaxDD %", 2),
-                               (f"Caída máxima en los últimos {LAST_YEARS} años (%)", "MaxDD final %", 2)):
-        print(f"\n{title}:")
-        print(gp.summary(res, metric).round(dec).to_string())
-
-    print("\nGlide path menos 60/40 fijo, con los mismos bonos (mediana; % de ventanas a favor):")
-    for bond in ("TLT", "BIL"):
-        for metric, unit in (("final", "USD"), ("MaxDD %", "pp"), ("MaxDD final %", "pp")):
-            t = res.pivot(index="inicio", columns="cartera", values=metric)
-            d = t[f"Glide path ({bond})"] - t[f"60/40 fijo ({bond})"]
-            print(f"  {bond} {metric:14s} {d.median():+10,.2f} {unit:3s} ; {100 * (d > 1e-9).mean():.0f} %")
+    report(res)
 
 
 if __name__ == "__main__":

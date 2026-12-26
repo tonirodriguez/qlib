@@ -2,7 +2,7 @@
 
 Todos los universos del proyecto: qué contienen, para qué sirven, qué limitaciones tienen y cómo se actualizan. Los datos son diarios.
 
-- **Futuros, ETFs y EURO STOXX 50:** los construye `scripts/build_extra_universes.py` con datos de Yahoo. Cifras de la descarga del 24-12-2026.
+- **Futuros, ETFs y EURO STOXX 50:** los construye `scripts/build_extra_universes.py` con datos de Yahoo. Cifras de la descarga del 24-12-2026; ETFs, del 26-12-2026.
 - **Criptomonedas:** el mismo script las guarda en la misma estructura, a partir de los CSV de `work/crypto`.
 - **EE. UU.:** ya existía. Se documenta a partir de los ficheros y notas del repo, con la fecha de cada cifra.
 
@@ -12,9 +12,9 @@ Todos los universos del proyecto: qué contienen, para qué sirven, qué limitac
 |---|---|---|---|---|
 | `futures_data` | `all` | 38 | Todos los futuros | No |
 | | `fut_equity`, `fut_rates`, `fut_energy`, `fut_metals`, `fut_agri`, `fut_fx` | 4, 5, 5, 5, 13, 6 | Por grupo | No |
-| `eu_etf_data` | `all` | 40 | Todos los ETFs | Sí |
-| | `etf_europe` | 20 | Invierten en Europa | Sí |
-| | `etf_global` | 20 | Invierten en todo el mundo | Sí |
+| `eu_etf_data` | `all` | 46 | Todos los ETFs | Sí |
+| | `etf_europe` | 25 | Invierten en Europa | Sí |
+| | `etf_global` | 21 | Invierten en todo el mundo | Sí |
 | `eu_stock_data` | `eurostoxx50_pit` | 88 | En cada fecha, solo los miembros de ese día | **Sí: es la que hay que usar** |
 | | `eurostoxx50_ever` | 88 | Todas las que han pasado por el índice desde 2000, en continuo | Solo para analizar y entrenar |
 | | `eurostoxx50` | 50 | Las 50 actuales, con todo su histórico | Solo para uso actual |
@@ -133,17 +133,22 @@ ETFs UCITS que cotizan en Xetra, todos en euros. Histórico desde enero de 2008 
 
 - «Europeo» o «global» indica dónde invierte. Todos cotizan en Alemania.
 - **Sesgo de supervivencia:** la lista se ha hecho con ETFs que existen hoy. No incluye los que cerraron.
+- **Dividendos que faltan antes de 2013-2014.** Yahoo no trae los anteriores en los ETFs de reparto, así que su cierre ajustado y `$change` infravaloran la rentabilidad: `EXSA_DE` da un 9,62 % anual desde 2009 frente al 10,40 % oficial. Para periodos anteriores a 2015 usa uno de acumulación (`XSX6_DE`, `XGLE_DE`, `EUNL_DE`...).
+  - Afectados: `EXSA_DE`, `EXS3_DE`, `EXV1_DE`, `EXV3_DE`, `EXV4_DE`, `EXV5_DE`, `EXV6_DE`, `EXH1_DE`, `EXH3_DE`, `EXH4_DE`, `EXH9_DE`, `EUNH_DE`, `EUN5_DE` e `IQQH_DE`.
+- **`DBXW_DE`:** Yahoo da en dólares todo 2008 y dos tramos de 2014 y 2025; el script los pasa a euros con el cambio del BCE. El 21-12-2026 trae un cierre dudoso (+9,6 % en un día), sin corregir.
+- **2008 sin volumen** en los ETFs que empiezan ese año: los precios pueden ser indicativos.
 - **Inicios distintos:** varios son recientes. Comprueba que haya suficientes en el periodo que uses.
 - Están en euros sin cubrir, salvo `EUNA_DE`: los globales incluyen el efecto del cambio de divisa.
-- Algunos siguen el mismo índice o casi (`EUNL_DE` y `XDWD_DE`; `EXSA_DE` y `LYP6_DE`). No cuentan como diversificación.
+- Algunos siguen el mismo índice o casi (`EUNL_DE`, `XDWD_DE` y `DBXW_DE`; `EXSA_DE`, `XSX6_DE` y `LYP6_DE`; `EUNH_DE` y `XGLE_DE`). No cuentan como diversificación.
 - `4GLD_DE` es un ETC de oro, no un ETF.
-- Referencia sugerida para los backtests: `EXSA_DE` (Europa) o `EUNL_DE` (global).
+- Referencia sugerida para los backtests: `XSX6_DE` (Europa; `EXSA_DE` solo desde 2014) o `EUNL_DE` (global).
 
-### `etf_europe` (20)
+### `etf_europe` (25)
 
 | Símbolo | Qué sigue |
 |---|---|
 | `EXSA_DE` | STOXX Europe 600 |
+| `XSX6_DE` | STOXX Europe 600 (Xtrackers, acumulación) |
 | `LYP6_DE` | STOXX Europe 600 (Amundi) |
 | `EUNK_DE` | MSCI Europe |
 | `VGEU_DE` | FTSE Developed Europe |
@@ -163,13 +168,18 @@ ETFs UCITS que cotizan en Xetra, todos en euros. Histórico desde enero de 2008 
 | `EXH9_DE` | Europe 600 Utilities |
 | `EUNH_DE` | Deuda pública euro |
 | `EUN5_DE` | Deuda corporativa euro |
+| `XGLE_DE` | Deuda pública euro (Xtrackers, acumulación) |
+| `DBXP_DE` | Deuda pública euro 1-3 años |
+| `DBXG_DE` | Deuda pública euro 25+ años |
+| `XEON_DE` | Monetario euro (tipo a un día) |
 
-### `etf_global` (20)
+### `etf_global` (21)
 
 | Símbolo | Qué sigue |
 |---|---|
 | `EUNL_DE` | MSCI World |
 | `XDWD_DE` | MSCI World (Xtrackers) |
+| `DBXW_DE` | MSCI World (Xtrackers Swap, desde 2008) |
 | `VWCE_DE` | FTSE All-World |
 | `IUSQ_DE` | MSCI ACWI |
 | `IUSN_DE` | MSCI World Small Cap |

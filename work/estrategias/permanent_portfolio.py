@@ -49,19 +49,20 @@ def load_data():
     return ret, price
 
 
-def load_cpi():
-    """CPI de FRED (CPIAUCSL, mensual, desestacionalizado). Descarga si no está en caché."""
-    if not CPI_CSV.exists():
+def load_cpi(series: str = "CPIAUCSL"):
+    """Índice mensual de precios de FRED (por defecto, CPI de EE. UU.). Descarga si no está en caché."""
+    path = CPI_CSV.with_name(f"{series}.csv")
+    if not path.exists():
         from urllib.request import urlopen
-        url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCSL"
-        CPI_CSV.write_bytes(urlopen(url, timeout=60).read())
-    c = pd.read_csv(CPI_CSV, parse_dates=["observation_date"]).set_index("observation_date")["CPIAUCSL"]
+        url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}"
+        path.write_bytes(urlopen(url, timeout=60).read())
+    c = pd.read_csv(path, parse_dates=["observation_date"]).set_index("observation_date")[series]
     return c
 
 
 # ---------------------------------------------------------------- costes
 def commission(model: str, shares: float, price: float) -> float:
-    """Comisión en USD de una orden de `shares` a `price`."""
+    """Comisión de una orden de `shares` a `price`, en USD ('xetra', en EUR)."""
     notional = shares * price
     if model == "lite":
         return 0.0
@@ -71,6 +72,8 @@ def commission(model: str, shares: float, price: float) -> float:
         base = max(0.35, 0.0035 * shares)
         reg = 0.0000278 * notional                   # SEC (ventas) ~0.278 pb
         return base + reg
+    if model == "xetra":
+        return max(3.00, 0.0005 * notional)         # Alemania, Fixed con SmartRouting: todo incluido
     raise ValueError(model)
 
 

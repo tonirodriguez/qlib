@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha | 2026-12-25; ampliado el 2026-12-26 con el glide path y la comparación común (§1, §3.6, §4) |
+| Fecha | 2026-12-25; ampliado el 2026-12-26 con el glide path y la comparación común (§1, §3.6, §4) y con la comparación en euros (§3.7) |
 | Autor | QuantInvest Agent (para Toni Rodriguez) |
 | Estado | **Borrador de análisis — no es asesoramiento financiero regulado** |
 | Ámbito | `qlib/` — Cartera Permanente, 60/40, glide path y S&P 500; inversor particular a 9 años de la jubilación |
-| Código | `work/estrategias/comparar_estrategias.py` (comparación común) · `work/estrategias/glide_path.py` · `work/estrategias/permanent_portfolio.py` · `work/estrategias/permanent_portfolio.ipynb` (notebook didáctico, con salidas y gráficos) |
-| Datos | `~/.qlib/qlib_data/us_data` (EE. UU.) · CPI y tipo de cambio: FRED (ver §2) |
+| Código | `work/estrategias/comparar_estrategias.py` (comparación común) · `work/estrategias/comparar_estrategias_eur.py` (la misma, en euros) · `work/estrategias/glide_path.py` · `work/estrategias/permanent_portfolio.py` · `work/estrategias/permanent_portfolio.ipynb` (notebook didáctico, con salidas y gráficos) |
+| Datos | `~/.qlib/qlib_data/us_data` (EE. UU.) · `~/.qlib/qlib_data/eu_etf_data` (ETFs en euros, §3.7) · CPI, IPCA y tipo de cambio: FRED (ver §2) |
 | Periodo | 2007-05-30 → 2026-12-15 (4.918 sesiones, 19,5 años) |
 
 ---
@@ -28,6 +28,20 @@
 - **El glide path no dio más dinero.** Terminó por debajo del 60/40 fijo en el 98 % de las ventanas con bonos largos y en todas con letras del Tesoro.
 - **Con bonos largos (`TLT`) tampoco protegió**: la caída máxima mediana fue la misma. Con letras del Tesoro (`BIL`) sí redujo la caída de los últimos tres años, en todas las ventanas, unos 3 puntos.
 - **Conclusión**: el glide path es un seguro que se paga, no una mejora de rentabilidad. Solo tiene sentido si el dinero que sale de la bolsa va a renta fija **corta** o liquidez (§4).
+
+**En euros, con ETFs UCITS** (50.000 EUR, 9 años, 98 fechas de entrada desde noviembre de 2009; detalle en §3.7). Valores medianos:
+
+| Estrategia | Nominal anual | Real anual | Capital nominal | Capital real |
+|---|---:|---:|---:|---:|
+| 100 % bolsa mundial | 11,54 % | 9,42 % | 133.561 EUR | 112.465 EUR |
+| 60/40 fijo (deuda euro, todos los plazos) | 7,57 % | 5,32 % | 96.425 EUR | 79.738 EUR |
+| Glide path (deuda euro, todos los plazos) | 6,43 % | 4,31 % | 87.603 EUR | 73.082 EUR |
+| 60/40 fijo (renta fija corta) | 7,22 % | 4,97 % | 93.615 EUR | 77.379 EUR |
+| Glide path (renta fija corta) | 6,29 % | 4,01 % | 86.548 EUR | 71.203 EUR |
+| Cartera Permanente | 6,10 % | 3,92 % | 85.230 EUR | 70.653 EUR |
+
+- **Los euros no cambian la conclusión.** El glide path costó unos 7.000 EUR de mediana, y con renta fija corta redujo la caída de los tres últimos años en todas las ventanas, unos 3 puntos.
+- **Un matiz**: con deuda pública euro de todos los plazos también protegió, aunque no siempre (74 % de las ventanas en ese tramo).
 
 **Periodo completo** (2007-2026, 19,5 años; detalle en §3.1):
 
@@ -149,6 +163,12 @@ Las simulaciones se ejecutan en **Ubuntu (WSL)**, donde está el dataset (`~/.ql
    # Todas las estrategias con el mismo método: tablas de §0 y §3.6
    python work/estrategias/comparar_estrategias.py --cost fixed --capital 50000
 
+   # La misma comparación en euros: tablas de §3.7 (usa eu_etf_data)
+   python work/estrategias/comparar_estrategias_eur.py --muestra principal
+   python work/estrategias/comparar_estrategias_eur.py --muestra crisis
+   python work/estrategias/comparar_estrategias_eur.py --muestra europa
+   python work/estrategias/comparar_estrategias_eur.py --muestra usd        # USD, mismas entradas
+
    # Solo glide path frente a 60/40 fijo, con bonos largos o con letras del Tesoro
    python work/estrategias/glide_path.py --cost fixed --capital 50000 --bond TLT
    python work/estrategias/glide_path.py --cost fixed --capital 50000 --bond BIL
@@ -162,11 +182,13 @@ Las simulaciones se ejecutan en **Ubuntu (WSL)**, donde está el dataset (`~/.ql
 | `--cost` | `fixed`, `tiered`, `lite` | Tarifa de Interactive Brokers |
 | `--capital` | una cantidad en USD | Capital inicial (no existe en `permanent_portfolio.py`) |
 | `--bond` | `TLT`, `BIL` | Pata de bonos (solo en `glide_path.py`) |
+| `--muestra` | `principal`, `crisis`, `europa`, `usd` | Muestra (solo en `comparar_estrategias_eur.py`) |
+| `--ipc` | `es`, `euro` | IPCA de España o de la zona euro (ídem) |
 
 - **Fechas**: el periodo está fijado en `START` y `END`, dentro de `permanent_portfolio.py`. Para usar datos más recientes hay que cambiar `END`; las cifras de este documento cambiarán.
 - **Memoria**: Ubuntu tiene unos 8 GB. Mejor no lanzarlo a la vez que un entrenamiento.
 - **Notebook**: `work/estrategias/permanent_portfolio.ipynb`. La sección 11 es la del glide path, ya ejecutada.
-- **Pruebas** (usan datos sintéticos; necesitan `pip install pytest`): `python -m pytest work/estrategias/test_glide_path.py work/estrategias/test_comparar_estrategias.py`
+- **Pruebas** (usan datos sintéticos; necesitan `pip install pytest`): `python -m pytest work/estrategias/test_glide_path.py work/estrategias/test_comparar_estrategias.py work/estrategias/test_comparar_estrategias_eur.py`
 
 ---
 
@@ -308,7 +330,145 @@ Cuando la gran caída llega al principio, como en 2008, el glide path tampoco ay
 
 - **No son una previsión.** En 19,5 años solo caben **2 ventanas de 9 años sin solaparse**, y dos consecutivas comparten el 99 % de los días. Los porcentajes de ventanas describen este periodo; no son probabilidades.
 - **La muestra favorece a la bolsa.** Para planificar, un 4-5 % real para la bolsa es una referencia más prudente que el 10,81 % de la tabla.
-- **Son dólares**, no euros. El resultado de un residente en la zona euro habría sido otro.
+- **Son dólares**, no euros. La misma comparación en euros está en §3.7.
+
+### 3.7 La misma comparación en euros, con ETFs UCITS
+
+**Método.** El de §3.6: 50.000 EUR, ventanas de 9 años, una por mes de entrada, mismas reglas de rebalanceo y rentabilidad total. Cambian tres cosas:
+
+- **ETFs** de Xetra, en euros y de acumulación (dataset `eu_etf_data`).
+- **Comisiones**: IBKR Fixed con SmartRouting para Alemania, 0,05 % por orden con un mínimo de 3 EUR.
+- **Inflación**: IPCA de España. Con el de la zona euro, la rentabilidad real mediana sale entre 0,1 y 0,4 puntos más baja.
+
+| Papel | ETF | ISIN |
+|---|---|---|
+| Bolsa mundial | `EUNL_DE` (iShares Core MSCI World) | IE00B4L5Y983 |
+| Bolsa mundial, desde 2008 | `DBXW_DE` (Xtrackers MSCI World Swap) | LU0274208692 |
+| Bolsa europea | `XSX6_DE` (Xtrackers STOXX Europe 600) | LU0328475792 |
+| Deuda pública euro, todos los plazos | `XGLE_DE` (Xtrackers II Eurozone Government Bond) | LU0290355717 |
+| Renta fija corta: deuda pública euro 1-3 años | `DBXP_DE` (Xtrackers II Eurozone Government Bond 1-3) | LU0290356871 |
+| Bonos largos del PP: más de 25 años | `DBXG_DE` (Xtrackers II Eurozone Government Bond 25+) | LU0290357846 |
+| Liquidez del PP | `XEON_DE` (Xtrackers II EUR Overnight Rate Swap) | LU0290358497 |
+| Oro del PP | `4GLD_DE` (Xetra-Gold, es un ETC) | DE000A0S9GB0 |
+
+**Tres muestras**
+
+| Muestra | Bolsa | Entradas | Ventanas | Caben sin solaparse |
+|---|---|---|---:|---:|
+| **Principal** (con PP) | `EUNL_DE` | 2009-11-13 a 2017-12-01 | 98 | 1 |
+| Con la crisis de 2008 (sin PP: falta el oro) | `DBXW_DE` | 2008-01-02 a 2017-12-01 | 120 | 2 |
+| Bolsa europea (sin PP) | `XSX6_DE` | 2009-01-20 a 2017-12-01 | 108 | 1 |
+
+Las tres terminan, como tarde, el 2026-12-01.
+
+**Muestra principal: rentabilidad y capital final (mediana de las 98 ventanas)**
+
+| Estrategia | Nominal anual | Real anual | Capital nominal (EUR) | Capital real (EUR) |
+|---|---:|---:|---:|---:|
+| 100 % bolsa mundial | 11,54 % | 9,42 % | 133.561 | 112.465 |
+| 60/40 fijo (deuda euro, todos los plazos) | 7,57 % | 5,32 % | 96.425 | 79.738 |
+| Glide path (deuda euro, todos los plazos) | 6,43 % | 4,31 % | 87.603 | 73.082 |
+| 60/40 fijo (renta fija corta) | 7,22 % | 4,97 % | 93.615 | 77.379 |
+| Glide path (renta fija corta) | 6,29 % | 4,01 % | 86.548 | 71.203 |
+| PP | 6,10 % | 3,92 % | 85.230 | 70.653 |
+
+**Muestra principal: qué pasó en las ventanas malas**
+
+| Estrategia | Capital nominal, peor | Capital real, peor | Capital real, percentil 10 | Caída máxima, mediana | Caída máxima, peor | Caída en los 3 últimos años, mediana | Ídem, peor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 100 % bolsa mundial | 104.015 | 92.652 | 98.483 | −33,6 % | −33,6 % | −21,7 % | −33,6 % |
+| 60/40 fijo (todos los plazos) | 82.291 | 67.142 | 69.950 | −22,0 % | −22,6 % | −16,0 % | −22,5 % |
+| Glide path (todos los plazos) | 74.599 | 60.857 | 63.957 | −18,6 % | −21,3 % | −16,5 % | −18,9 % |
+| 60/40 fijo (renta fija corta) | 82.332 | 67.130 | 70.112 | −21,9 % | −22,5 % | −13,2 % | −22,5 % |
+| Glide path (renta fija corta) | 75.575 | 61.869 | 65.232 | −18,3 % | −21,3 % | −10,0 % | −18,8 % |
+| PP | 69.749 | 56.458 | 61.746 | −13,4 % | −14,7 % | −12,8 % | −14,7 % |
+
+**Glide path menos 60/40 fijo, en la misma ventana y con los mismos bonos**
+
+| | Principal, todos los plazos | Principal, renta fija corta | Desde 2008, todos los plazos | Desde 2008, renta fija corta | Europa, renta fija corta |
+|---|---:|---:|---:|---:|---:|
+| Capital final nominal, diferencia mediana | −7.642 EUR | −6.953 EUR | −7.238 EUR | −6.900 EUR | −4.039 EUR |
+| Ventanas en que acaba con más capital | 0 % | 0 % | 0 % | 0 % | 0 % |
+| Caída máxima, diferencia mediana | 2,5 pp menos | 2,5 pp menos | 2,5 pp menos | 2,5 pp menos | 2,6 pp menos |
+| Ventanas en que cae menos | 100 % | 100 % | 93 % | 93 % | 100 % |
+| Caída en los 3 últimos años, diferencia mediana | 2,9 pp menos | 3,1 pp menos | 2,9 pp menos | 3,1 pp menos | 2,7 pp menos |
+| Ventanas en que cae menos en ese tramo | 74 % | 100 % | 79 % | 100 % | 100 % |
+
+**Otras muestras (medianas)**
+
+| Estrategia | Desde 2008: capital real (EUR) | Desde 2008: caída máxima, peor | Europa: real anual | Europa: capital real (EUR) | Europa: caída máxima, peor |
+|---|---:|---:|---:|---:|---:|
+| 100 % bolsa | 111.939 | −47,5 % | 5,84 % | 83.309 | −36,1 % |
+| 60/40 fijo (todos los plazos) | 87.384 | −27,0 % | 3,38 % | 67.409 | −24,8 % |
+| Glide path (todos los plazos) | 82.895 | −26,7 % | 2,82 % | 64.205 | −23,5 % |
+| 60/40 fijo (renta fija corta) | 80.020 | −27,3 % | 2,80 % | 64.103 | −24,1 % |
+| Glide path (renta fija corta) | 74.150 | −27,0 % | 2,24 % | 61.052 | −22,8 % |
+
+#### Qué confirma y qué matiza
+
+- **Se mantiene la recomendación** (§4): el glide path no da más dinero. En la muestra principal costó unos 7.000 EUR de mediana y no acabó por delante en ninguna ventana.
+- **La renta fija corta vuelve a ser la que mejor cumple**: redujo la caída de los tres últimos años en todas las ventanas, unos 3 puntos, casi lo mismo que en dólares.
+- **Matiz: en euros, el glide path también protegió con deuda de todos los plazos**, aunque menos: en ese tramo falló en una de cada cuatro ventanas. No contradice a §3.6. `TLT` tiene bonos a más de 20 años, y `XGLE_DE`, de todos los plazos, así que cae menos cuando suben los tipos.
+- **PP**: otra vez la caída más pequeña, y por debajo del 60/40 (todos los plazos) en el 98 % de las ventanas en capital real. Quedó casi igualado con el glide path de renta fija corta.
+- **La bolsa europea rindió mucho menos que la mundial**: 5,8 % real frente a 9,4 %, con fechas de entrada algo distintas. El resultado depende de qué bolsa se elija, no solo del reparto.
+
+#### El efecto de 2022 en los bonos en euros
+
+Entre el 3 de enero y el 14 de octubre de 2022: bolsa mundial −12,9 %; deuda euro de todos los plazos **−18,0 %**; deuda a 1-3 años **−4,2 %**; deuda a más de 25 años **−40,8 %**; monetario −0,3 %; oro +6,0 %. En euros, la bolsa cayó menos que los bonos largos y que la deuda general.
+
+Capital nominal mediano (EUR) según cuándo termina la ventana, en la muestra principal:
+
+| Estrategia | Antes de 2022 (39 ventanas) | Durante 2022 (11) | Después de 2022 (48) |
+|---|---:|---:|---:|
+| 100 % bolsa mundial | 137.769 | 138.143 | 132.195 |
+| 60/40 fijo (todos los plazos) | 107.662 | 98.787 | 90.415 |
+| Glide path (todos los plazos) | 101.981 | 90.616 | 82.650 |
+| 60/40 fijo (renta fija corta) | 96.476 | 93.482 | 91.542 |
+| Glide path (renta fija corta) | 89.664 | 86.064 | 84.491 |
+| PP | 87.096 | 82.770 | 81.164 |
+
+La ventaja de la deuda de todos los plazos sobre la corta viene de las ventanas que acabaron antes de 2022, con los tipos bajando. En las que acabaron después, la corta quedó algo por delante.
+
+#### ¿Divisa o periodo? El resultado en dólares con las mismas entradas
+
+Mismas 98 fechas de entrada, con los ETFs y las comisiones de §3.6:
+
+| Estrategia | Nominal anual | Real anual | Capital nominal (USD) | Capital real (USD) | Caída máxima, mediana |
+|---|---:|---:|---:|---:|---:|
+| 100 % SPY | 13,65 % | 10,94 % | 158.154 | 127.301 | −33,7 % |
+| 60/40 fijo (`TLT`) | 9,06 % | 5,70 % | 109.118 | 82.362 | −27,4 % |
+| Glide path (`TLT`) | 7,57 % | 4,32 % | 96.421 | 73.145 | −28,5 % |
+| 60/40 fijo (`BIL`) | 8,72 % | 6,12 % | 106.106 | 85.312 | −21,2 % |
+| Glide path (`BIL`) | 7,70 % | 5,22 % | 97.519 | 79.021 | −17,2 % |
+| PP | 5,74 % | 3,44 % | 82.616 | 67.819 | −16,9 % |
+
+Con las mismas fechas, la bolsa en dólares sigue rindiendo unos 2 puntos más al año que la mundial en euros: esa diferencia no se debe al periodo. Tampoco es solo la divisa, porque se comparan mercados distintos: bolsa de EE. UU. con bolsa mundial, y deuda americana con europea. El periodo sí pesa en los bonos largos: el capital real mediano del glide path con `TLT` baja de 84.621 USD (§3.6) a 73.145 USD.
+
+#### Calidad de los datos: qué se ha comprobado
+
+- **A los ETFs de reparto les faltan dividendos en Yahoo.** `EXSA_DE`, `EUNH_DE`, `IBCA.DE` e `IBCL.DE` no traen ninguno anterior a 2013-2014. Desde 2009, el cierre ajustado de `EXSA_DE` da un 9,62 % anual frente al 10,40 % oficial, y el de `EUNH_DE`, un 1,28 % frente al 1,88 %. Por eso aquí todos los ETFs son de acumulación.
+- **Contraste con la rentabilidad total que publica iShares** para fondos del mismo índice o parecido:
+
+| ETF usado | Anual | Referencia oficial | Anual | Desde |
+|---|---:|---|---:|---|
+| `EUNL_DE` | ×7,63 en total | El propio fondo, pasado a euros con el cambio del BCE | ×7,68 en total | 2009-11 |
+| `XSX6_DE` | 10,42 % | `EXSA` (mismo índice) | 10,40 % | 2009-01 |
+| `XGLE_DE` | 1,85 % | `EUNH` (índice parecido) | 1,88 % | 2009-04 |
+| `DBXP_DE` | 1,27 % | iShares 1-3 años (índice distinto) | 1,50 % | 2008-01 |
+| `DBXG_DE` | 2,20 % | iShares 15-30 años (plazo más corto) | 2,70 % | 2008-01 |
+
+- **`DBXG_DE` no tiene una referencia oficial de su mismo plazo.** Se mueve a la par que la de 15-30 años (correlación semanal 0,95-0,98 desde 2010) y con más intensidad, como corresponde. Con la serie oficial de 15-30 años en su lugar, el PP daría un 5,95 % nominal y un 3,82 % real, con una caída máxima mediana del −12,3 %: la lectura no cambia.
+- **`DBXW_DE` venía en dólares en 2008** y en dos tramos sueltos de 2014 y 2025. Se pasa a euros con el cambio del BCE. Corregido, pierde un 38,2 % en 2008 y su caída máxima es del 47,5 %; el fondo de iShares del mismo índice, un 37,0 % y un 47,0 %.
+- **2008 no tiene volumen** en Yahoo para estos ETFs: los precios de ese año pueden ser valores indicativos y no cruces reales.
+- **`XEON_DE`** sigue al EONIA del BCE menos la comisión: 0,59 % frente a 0,72 % en 2009.
+
+#### Limitaciones propias de esta sección
+
+- **Menos historia que en dólares.** En la muestra principal cabe **una sola** ventana sin solaparse: es, en la práctica, una única historia contada desde 98 fechas. Los porcentajes de ventanas no son probabilidades.
+- **La muestra principal no incluye 2008.** La que sí lo incluye no tiene PP, y la crisis cae siempre al principio de la ventana, cuando el glide path aún no se ha separado del 60/40.
+- **La bolsa mundial va sin cubrir la divisa**: parte de su rentabilidad es el movimiento del dólar.
+- `DBXW_DE`, `XEON_DE` y otros fondos parecidos son sintéticos (usan *swaps*). Aquí sirven para medir; no es una propuesta de compra.
+- Siguen sin contarse la horquilla, los impuestos y las aportaciones.
 
 ---
 
@@ -331,16 +491,18 @@ La referencia de este plan es un **60/40 en euros con glide path**. Los datos re
 | **Glide path con bonos largos** | Ninguna ventaja medida en este periodo | Menos capital que el 60/40 y las mismas caídas | **No respaldada** |
 | **Glide path con renta fija corta** | Menos caída justo antes de jubilarse, en todas las ventanas (3,3 puntos de mediana) | Cuesta unos 8.100 USD de capital final (mediana) | Un seguro: razonable solo si se acepta el precio |
 
+**En euros (§3.7) la lectura es la misma**, con cifras más bajas: 60/40 fijo, 77.000-80.000 EUR reales de mediana; glide path con renta fija corta, 71.203 EUR; PP, 70.653 EUR. El glide path con renta fija corta costó unos 7.000 EUR nominales y recortó unos 3 puntos la caída de los tres últimos años, en todas las ventanas. La fila de «bonos largos» se refiere a `TLT`: la deuda euro de todos los plazos es menos sensible a los tipos y sí protegió algo.
+
 **100 % bolsa.** En estas ventanas incluso la peor entrada acabó con más capital real que la peor del 60/40 (`TLT`): 71.042 frente a 67.408 USD. El argumento en contra no es ese resultado, sino que exige aguantar una caída del 55 % sin vender y que otra muestra puede no recuperarse a tiempo.
 
 **60/40 como base.** Reduce mucho las caídas de la bolsa sin renunciar a tanto crecimiento como el PP.
 
 **Glide path como decisión aparte.** Si el objetivo fuera solo acabar con más dinero, los datos favorecen al 60/40 fijo. El motivo para usar el glide path es otro: no llegar a los 67 expuesto a una caída fuerte de la bolsa. Que el dinero vaya a renta fija corta no se elige porque rindiera más, ya que su mediana es inferior a la de `TLT`. Se elige porque es la que cumple esa función: los bonos largos añaden su propio riesgo cuando suben los tipos.
 
-En cualquier caso, el capital es **un complemento, no una pensión**: retirar un 4 % anual de 78.000-88.000 USD reales son unos 3.100-3.500 USD al año. La pensión pública y las aportaciones de los 9 años que quedan pesan más que la elección de cartera: 2-3 k€/año aportados al 5 % añaden 25-30 k€.
+En cualquier caso, el capital es **un complemento, no una pensión**: retirar un 4 % anual de 78.000-88.000 USD reales son unos 3.100-3.500 USD al año; con las medianas en euros, 71.000-80.000 EUR reales, unos 2.800-3.200 EUR. La pensión pública y las aportaciones de los 9 años que quedan pesan más que la elección de cartera: 2-3 k€/año aportados al 5 % añaden 25-30 k€.
 
 ### Qué haría yo
-1. **Cartera de referencia: 60/40 en euros** (renta variable global en EUR + renta fija europea), no en dólares: la simulación en USD de este documento es una referencia, no una cartera invertible para un residente en euros (riesgo de divisa aleatorio: en este periodo el dólar se depreció un 21 %).
+1. **Cartera de referencia: 60/40 en euros** (renta variable global en EUR + renta fija europea), no en dólares: la simulación en USD de este documento es una referencia, no una cartera invertible para un residente en euros (riesgo de divisa aleatorio: en este periodo el dólar se depreció un 21 %). La versión en euros (§3.7) respalda la misma elección.
 2. **Glide path, solo si se acepta su coste**: bajar el peso de la bolsa de forma preestablecida, ~2 puntos al año, hasta ~40/60 a los 67. Lo que sale de la bolsa debe ir a **renta fija corta o liquidez, no a bonos largos** (§3.6). Con ello se puede **construir un colchón** de 3-5 años de retiradas en renta fija corta o liquidez en los últimos años (para no vender bolsa en un año malo).
 3. **Seguir aportando** y no tocar el capital; revisar una vez al año, sin decisiones improvisadas.
 4. **Fiscalidad y vehículo** antes de ejecutar: fondos (traspaso sin tributar en España) frente a ETFs (tributan en cada venta); retención de dividendos de EE. UU.; y que IBKR no permite traspasos de fondos españoles. Consultar a un asesor fiscal.
@@ -434,9 +596,9 @@ ni otras rentas.
 ## 5. Limitaciones del análisis
 
 - **Muestra sesgada**: 2007-2026 fue una etapa excepcional para la bolsa americana (10 % anual nominal!) y para el oro (8,9 %). Los retornos futuros no tienen por qué parecerse.
-- **Glide path sin validar en euros**: la conclusión sobre renta fija corta sale de letras del Tesoro de EE. UU. (`BIL`). Falta repetirla con renta fija europea.
+- **En euros hay poca historia**: §3.7 confirma la conclusión sobre renta fija corta, pero con una sola ventana de 9 años sin solape (dos si se empieza en 2008).
 - **Solo hasta los 67**: la comparación de §3.6 no simula las retiradas posteriores, que es donde el riesgo de secuencia pesa más.
-- **Todo en dólares**: SPY/TLT/BIL/GLD son activos estadounidenses; no hay simulación en euros con instrumentos europeos (ver TODO).
+- **En dólares, salvo §3.7**: las secciones 3.1 a 3.6 y la fase de retirada usan activos estadounidenses (SPY/TLT/BIL/GLD).
 - **No incluido**: horquilla de compra-venta, impuestos, costes de los fondos, y el coste de gestión de los ETFs.
 - **Proxies**: el PP original no usaba ETFs (no existían) sino bonos y oro directos. `BIL` (letras del Tesoro) podría sustituirse por `SHY` (1-3 años, existe desde 2002 y da algo más de rentabilidad y duración).
 - **2026 parcial** (hasta el 15-12) y **2007 parcial** (desde el 30-05).
@@ -446,13 +608,14 @@ ni otras rentas.
 
 ## 6. TODO — lo que queda pendiente
 
-- [ ] **Repetir con datos globales y europeos**: usar `eu_etf_data` (40 ETFs: 20 Europa / 20 global) y `eu600_data` (STOXX 600 con composición PIT) cuando estén sincronizados en esta máquina; construir el PP y el 60/40 **en euros** con instrumentos UCITS.
-- [ ] **Simular en euros**: descargar y guardar `DEXUSEU` (USD/EUR) en `work/estrategias/data/` y calcular retornos en EUR y el efecto divisa; evaluar cobertura (EUR-hedged) para la parte de bolsa y bonos.
+- [x] **Repetir en euros con ETFs UCITS** (`comparar_estrategias_eur.py`, §3.7): 60/40, glide path y PP, con bolsa mundial y europea. Confirma la conclusión en dólares.
+- [ ] **Cobertura de divisa**: evaluar la bolsa mundial cubierta a euros (EUR-hedged) frente a sin cubrir.
+- [ ] **Fase de retirada en euros**: la de §4 sigue solo en dólares.
 - [ ] **España: fondos, traspasos y fiscalidad** — fondos vs ETFs (traspaso sin tributar en España frente a tributar en cada venta), retención de dividendos de EE. UU. (W-8BEN 15 %), ETFs UCITS irlandeses de acumulación, y que IBKR no ofrece traspasos de fondos españoles. **Consultar asesor fiscal.**
 - [x] **Simulación del glide path** (60/40 → 40/60) frente a 60/40 fijo en ventanas de 9 años: hecha con `us_data` (128 ventanas). Resultado: −9.065 USD de mediana a favor del 60/40 fijo y **caída máxima sin mejora apreciable** (mediana 0,00 pp); el glide path gana en el 1,6 % de las ventanas. Detalle y conclusiones en §4; código en `work/estrategias/glide_path.py`, pruebas en `test_glide_path.py`, sección 11 del notebook ejecutada.
 - [x] **Comparar todas las estrategias con el mismo método** (`comparar_estrategias.py`, §3.6), incluido el glide path hacia letras del Tesoro (`BIL`).
 - [x] **Simular la fase de retirada** (67 años en adelante): hecha, sección 12 del notebook (100.000 USD, retirada mensual ajustada por CPI, rebalanceo anual, comisiones IBKR). Con el 4 % ninguna cartera se agota en 19,7 años; capital mínimo 45,6 k (SPY) frente a 92,6 k (PP); tasa máxima 6,9–7,8 % (cifra del periodo, no planificable). Detalle en §4.
-- [ ] **Revisar el convenio de `$change`** en los datasets europeos (allí sí es retorno total) y en cualquier backtest que lo use como retorno.
+- [ ] **Revisar el convenio de `$change`** en los datasets europeos (allí sí es retorno total, salvo los dividendos que faltan antes de 2013-2014: §3.7) y en cualquier backtest que lo use como retorno.
 - [ ] Probar `SHY` en lugar de `BIL` para la pata de liquidez y evaluar el coste de la horquilla.
 - [ ] Actualizar los resultados cuando el dataset `us_data` se refresque (hoy llega al 2026-12-16).
 - [ ] **Verificar con un asesor financiero registrado** antes de ejecutar ningún cambio de cartera.
@@ -467,8 +630,11 @@ ni otras rentas.
 | `work/estrategias/permanent_portfolio.ipynb` | Notebook didáctico (13 secciones, tablas, 6 gráficos; la §12 es la fase de retirada) |
 | `work/estrategias/glide_path.py` | Script: glide path 60/40 → 40/60 frente a 60/40 fijo en ventanas de 9 años (pruebas en `test_glide_path.py`) |
 | `work/estrategias/comparar_estrategias.py` | Script: todas las estrategias con el mismo método (§3.6; pruebas en `test_comparar_estrategias.py`) |
+| `work/estrategias/comparar_estrategias_eur.py` | Script: la misma comparación en euros con ETFs UCITS (§3.7; pruebas en `test_comparar_estrategias_eur.py`) |
 | `work/estrategias/data/CPIAUCSL.csv` | CPI de FRED (cacheado; se descarga si falta) |
+| `work/estrategias/data/CP0000ESM086NEST.csv`, `CP0000EZCCM086NEST.csv` | IPCA de España y de la zona euro, de Eurostat a través de FRED (ídem) |
 | `~/.qlib/qlib_data/us_data` | Dataset de EE. UU. de QLib (SPY, TLT, BIL, GLD y 15.480 tickers más) |
+| `~/.qlib/qlib_data/eu_etf_data` | ETFs UCITS de Xetra, en euros |
 | `Universos_Qlib.md` | Catálogo de universos y datasets del proyecto |
 
 ---
@@ -476,3 +642,5 @@ ni otras rentas.
 *Documento generado el 2026-12-25 y ampliado el 2026-12-26 a partir del estado real del repositorio y de las
 comprobaciones en vivo (precios, tarifas de IBKR, FRED). Cualquier decisión de inversión
 requiere un asesor financiero registrado y, para la parte fiscal, un asesor fiscal.*
+
+**Fuentes de §3.7**: [comisiones de IBKR](https://www.interactivebrokers.ie/en/pricing/commissions-stocks-europe.php) · [IPCA de España](https://fred.stlouisfed.org/series/CP0000ESM086NEST) y [de la zona euro](https://fred.stlouisfed.org/series/CP0000EZCCM086NEST) · [cambio del BCE](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip) · rentabilidad oficial de iShares: [MSCI World](https://www.ishares.com/uk/individual/en/products/251882/), [STOXX 600](https://www.ishares.com/de/privatanleger/de/produkte/251931/), [deuda euro](https://www.ishares.com/uk/individual/en/products/251740/), [1-3 años](https://www.ishares.com/uk/individual/en/products/251733/), [15-30 años](https://www.ishares.com/uk/individual/en/products/251735/) · ISIN de Xtrackers: [justETF](https://www.justetf.com/en/etf-profile.html?isin=LU0290356871). Consultadas el 2026-12-26.
