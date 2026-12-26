@@ -13,6 +13,7 @@ Muestras:
   crisis    : MSCI World (DBXW) desde 2008-01-02, con la crisis financiera. Sin PP: falta el oro
   europa    : STOXX Europe 600 (XSX6) desde 2009-01-20. Sin PP
   usd       : la comparación en USD, limitada a las fechas de entrada de la muestra principal
+  divisa    : MSCI World sin cubrir (EUNL) y cubierto a euros (IBCH), en las mismas ventanas desde 2011-03-24
 
 Uso (cada muestra, en su propio proceso: Qlib no admite dos datasets a la vez):
     python work/estrategias/comparar_estrategias_eur.py
@@ -38,6 +39,7 @@ SAMPLES = {                                           # muestra: (primera fecha,
     "crisis": ("2008-01-02", "DBXW_DE", ()),
     "europa": ("2009-01-20", "XSX6_DE", ()),
 }
+UNHEDGED, HEDGED, HEDGE_START = "EUNL_DE", "IBCH_DE", "2011-03-24"
 CPI = {"es": "CP0000ESM086NEST", "euro": "CP0000EZCCM086NEST"}     # IPCA de España y de la zona euro
 
 
@@ -52,11 +54,15 @@ def returns(close: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def load_eur(sample: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    start, stock, pp = SAMPLES[sample]
+    return load_etfs([stock, *BONDS, *pp], start)
+
+
+def load_etfs(codes, start: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     import qlib
     from qlib.data import D
 
-    start, stock, pp = SAMPLES[sample]
-    codes = list(dict.fromkeys([stock, *BONDS, *pp]))
+    codes = list(dict.fromkeys(codes))
     qlib.init(provider_uri=URI, region="us")
     df = D.features(codes, ["$close", "$factor"], start_time=start, end_time=END)
     assert (df["$factor"].dropna().sub(1).abs() < 1e-6).all(), "ETF con dividendos: revisa que estén completos"
@@ -80,12 +86,48 @@ def effect_2022(res: pd.DataFrame, ret: pd.DataFrame, bonds) -> None:
               f"{b.corr().iloc[0, 1]:+.2f} desde 2022")
 
 
+def compare_hedge(ret: pd.DataFrame, price: pd.DataFrame, cpi: pd.Series, capital: float) -> pd.DataFrame:
+    """La comparación con cada ETF de bolsa mundial, sin cubrir y cubierto, y renta fija corta."""
+    res = [ce.compare(ret, price, cpi, "xetra", capital, s, (SHORT,), ()) for s in (UNHEDGED, HEDGED)]
+    for r, name in zip(res, ("sin cubrir", "cubierta")):
+        r["cartera"] = r["cartera"].str.replace(r" \(.*\)", "", regex=True).str.replace(r"100 % .*", "100 % bolsa", regex=True)
+        r["cartera"] += f", {name}"
+    return pd.concat(res, ignore_index=True)
+
+
+def report_hedge(res: pd.DataFrame, ret: pd.DataFrame) -> None:
+    for title, metric, dec in ce.METRICS:
+        print(f"\n{title.format('EUR')}:")
+        print(gp.summary(res, metric).round(dec).to_string())
+    print("\nCubierta menos sin cubrir, en la misma ventana (mediana; % de ventanas a favor de cubrir):")
+    for name in ("100 % bolsa", "60/40 fijo", "Glide path"):
+        for metric in ("final real", "MaxDD %", "MaxDD final %"):
+            t = res.pivot(index="inicio", columns="cartera", values=metric)
+            d = t[f"{name}, cubierta"] - t[f"{name}, sin cubrir"]
+            print(f"  {name:12s} {metric:14s} {d.median():+10,.2f} ; {100 * (d > 1e-9).mean():.0f} %")
+    print("\nRentabilidad por años (%) y volatilidad anual (%):")
+    pair = ret[[UNHEDGED, HEDGED]]
+    year = 100 * ((1 + pair.fillna(0)).groupby(pair.index.year).prod() - 1)
+    print(year.assign(diferencia=year[HEDGED] - year[UNHEDGED]).round(1).to_string())
+    print((100 * pair.std() * 252 ** 0.5).round(1).to_dict())
+
+
 def main():
     ap = argparse.ArgumentParser(description="Compara las estrategias en euros, en ventanas de 9 años")
-    ap.add_argument("--muestra", default="principal", choices=[*SAMPLES, "usd"])
+    ap.add_argument("--muestra", default="principal", choices=[*SAMPLES, "usd", "divisa"])
     ap.add_argument("--ipc", default="es", choices=list(CPI), help="IPCA de España o de la zona euro")
     ap.add_argument("--capital", type=float, default=gp.CAPITAL, help="capital inicial, en la divisa de la muestra")
     args = ap.parse_args()
+
+    if args.muestra == "divisa":
+        ret, price = load_etfs([UNHEDGED, HEDGED, SHORT], HEDGE_START)
+        res = compare_hedge(ret, price, load_cpi(CPI[args.ipc]), args.capital)
+        info = gp.overlap_info(res)
+        print(f"Muestra divisa: {info['ventanas']} ventanas de {gp.YEARS} años ({info['sin solape']} sin solaparse), "
+              f"{res['inicio'].min():%Y-%m-%d} a {res['fin'].max():%Y-%m-%d}; última entrada, "
+              f"{res['inicio'].max():%Y-%m-%d} | {args.capital:,.0f} EUR | IPCA: {args.ipc}")
+        report_hedge(res, ret)
+        return
 
     if args.muestra == "usd":
         ret, price = load_data()

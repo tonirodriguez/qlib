@@ -102,6 +102,7 @@ XEON.DE|europe|Monetario euro (tipo a un día)
 EUNL.DE|global|MSCI World
 XDWD.DE|global|MSCI World (Xtrackers)
 DBXW.DE|global|MSCI World (Xtrackers Swap)
+IBCH.DE|global|MSCI World (cubierto a EUR)
 VWCE.DE|global|FTSE All-World
 IUSQ.DE|global|MSCI ACWI
 IUSN.DE|global|MSCI World Small Cap

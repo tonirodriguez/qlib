@@ -31,13 +31,14 @@ ASSETS = {"SPY": "Acciones EE. UU.", "TLT": "Bonos 20+ años", "BIL": "Liquidez 
 TARGET = 0.25
 BAND_LOW, BAND_HIGH = 0.15, 0.35
 INIT = 100_000.0
+SPREAD_BP = 0.0         # media horquilla que paga cada orden, en puntos básicos (supuesto; 0 = sin horquilla)
 CPI_CSV = Path(__file__).resolve().parent / "data" / "CPIAUCSL.csv"
 
 
 # ---------------------------------------------------------------- datos
-def load_data():
+def load_data(codes=tuple(ASSETS)):
     qlib.init(provider_uri=URI, region="us")
-    codes = list(ASSETS)
+    codes = list(codes)
     df = D.features(codes, ["$close", "$change", "$factor"], start_time=START, end_time=END)
     close = df["$close"].unstack("instrument")[codes]
     chg = df["$change"].unstack("instrument")[codes]
@@ -64,6 +65,12 @@ def load_cpi(series: str = "CPIAUCSL"):
 def commission(model: str, shares: float, price: float) -> float:
     """Comisión de una orden de `shares` a `price`, en USD ('xetra', en EUR)."""
     notional = shares * price
+    if SPREAD_BP:
+        return SPREAD_BP / 1e4 * notional + _fee(model, shares, notional)
+    return _fee(model, shares, notional)
+
+
+def _fee(model: str, shares: float, notional: float) -> float:
     if model == "lite":
         return 0.0
     if model == "fixed":

@@ -68,3 +68,19 @@ def test_tramo_en_dolares_pasa_a_euros_una_sola_vez(monkeypatch):
     assert df["close"].tolist() == pytest.approx([100.0] * 12)
     assert not beu._usd_to_eur(df, *span)
     assert df["close"].tolist() == pytest.approx([100.0] * 12)
+
+
+def test_divisa_usa_las_mismas_ventanas_y_solo_cambia_la_bolsa():
+    ret, price = synthetic()
+    names = {"SPY": eur.UNHEDGED, "TLT": eur.HEDGED, "BIL": eur.SHORT}
+    ret, price = (x.rename(columns=names)[list(names.values())] for x in (ret, price))
+    res = eur.compare_hedge(ret, price, cpi(), 50_000)
+    assert res["cartera"].nunique() == 6
+    assert res.groupby("cartera")["inicio"].apply(tuple).nunique() == 1
+    first = res[res["inicio"] == res["inicio"].min()].set_index("cartera")["final"]
+    growth = (1 + ret.loc[:res["fin"].min(), eur.HEDGED].iloc[1:]).prod()
+    assert first["100 % bolsa, cubierta"] == pytest.approx(50_000 * growth)
+    # con el mismo ETF en los dos papeles, el resultado es el mismo
+    ret[eur.HEDGED], price[eur.HEDGED] = ret[eur.UNHEDGED], price[eur.UNHEDGED]
+    t = eur.compare_hedge(ret, price, cpi(), 50_000).pivot(index="inicio", columns="cartera", values="final")
+    assert t["60/40 fijo, cubierta"].tolist() == t["60/40 fijo, sin cubrir"].tolist()

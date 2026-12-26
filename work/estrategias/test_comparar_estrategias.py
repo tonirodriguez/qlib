@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import comparar_estrategias as ce  # noqa: E402
 import glide_path as gp  # noqa: E402
+import permanent_portfolio as pp  # noqa: E402
 
 COLS = ["SPY", "TLT", "BIL", "GLD"]
 
@@ -88,3 +89,11 @@ def test_rechaza_huecos():
     ret.iloc[100, 3] = np.nan
     with pytest.raises(ValueError, match="Faltan retornos"):
         ce.compare(ret, price, cpi())
+
+
+def test_media_horquilla_solo_encarece_el_rebalanceo(monkeypatch):
+    base = pp.commission("fixed", 100, 50)
+    assert base == pytest.approx(1.0)
+    monkeypatch.setattr(pp, "SPREAD_BP", 5.0)
+    assert pp.commission("fixed", 100, 50) == pytest.approx(base + 2.5)      # 5 pb de 5.000
+    assert pp.commission("lite", 100, 50) == pytest.approx(2.5)

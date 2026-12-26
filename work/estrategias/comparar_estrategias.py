@@ -10,9 +10,13 @@ entrada, como ellos, y además cuando una pata sale de la banda 15-35 %. Las lim
 las de `glide_path.py`: en USD, sin horquilla, impuestos ni aportaciones, y con ventanas muy
 solapadas.
 
+Con `--cash SHY`, la pata corta pasa de letras del Tesoro (BIL) a deuda a 1-3 años (SHY), con las
+mismas ventanas. `--spread` añade media horquilla, en puntos básicos, a cada orden de rebalanceo.
+
 Uso:
     python work/estrategias/comparar_estrategias.py
     python work/estrategias/comparar_estrategias.py --cost fixed --capital 50000
+    python work/estrategias/comparar_estrategias.py --cash SHY --spread 5
 """
 from __future__ import annotations
 
@@ -22,11 +26,18 @@ import numpy as np
 import pandas as pd
 
 import glide_path as gp
+import permanent_portfolio as ppf
 from permanent_portfolio import ASSETS, BAND_HIGH, BAND_LOW, TARGET, commission, load_cpi, load_data
 
 SPY, PP = "100 % SPY", "PP"
 BONDS = ("TLT", "BIL")
 LAST_YEARS = 3          # tramo final (de los 64 a los 67) en el que se mide aparte la caída
+METRICS = (("Rentabilidad nominal (% anual)", "CAGR %", 2),        # título ({} = divisa), columna y decimales
+           ("Rentabilidad real (% anual)", "CAGR real %", 2),
+           ("Capital final nominal ({})", "final", 0),
+           ("Capital final real ({} del mes de entrada)", "final real", 0),
+           ("Caída máxima dentro de la ventana (%)", "MaxDD %", 2),
+           (f"Caída máxima en los últimos {LAST_YEARS} años (%)", "MaxDD final %", 2))
 
 
 def simulate_pp(ret: pd.DataFrame, price: pd.DataFrame, rebal_idx, cost: str,
@@ -91,13 +102,8 @@ def compare(ret: pd.DataFrame, price: pd.DataFrame, cpi: pd.Series, cost: str = 
 
 def report(res: pd.DataFrame, bonds=BONDS, currency: str = "USD") -> None:
     """Tablas de resultados de `compare`."""
-    for title, metric, dec in (("Rentabilidad nominal (% anual)", "CAGR %", 2),
-                               ("Rentabilidad real (% anual)", "CAGR real %", 2),
-                               (f"Capital final nominal ({currency})", "final", 0),
-                               (f"Capital final real ({currency} del mes de entrada)", "final real", 0),
-                               ("Caída máxima dentro de la ventana (%)", "MaxDD %", 2),
-                               (f"Caída máxima en los últimos {LAST_YEARS} años (%)", "MaxDD final %", 2)):
-        print(f"\n{title}:")
+    for title, metric, dec in METRICS:
+        print(f"\n{title.format(currency)}:")
         print(gp.summary(res, metric).round(dec).to_string())
 
     print("\nGlide path menos 60/40 fijo, con los mismos bonos (mediana; % de ventanas a favor):")
@@ -112,14 +118,20 @@ def main():
     ap = argparse.ArgumentParser(description="Compara todas las estrategias en ventanas de 9 años")
     ap.add_argument("--cost", default="fixed", choices=["fixed", "tiered", "lite"])
     ap.add_argument("--capital", type=float, default=gp.CAPITAL, help="capital inicial en USD")
+    ap.add_argument("--cash", default="BIL", choices=["BIL", "SHY"], help="pata corta: letras del Tesoro o 1-3 años")
+    ap.add_argument("--spread", type=float, default=0.0, help="media horquilla por orden, en puntos básicos (supuesto)")
     args = ap.parse_args()
 
-    ret, price = load_data()
-    res = compare(ret, price, load_cpi(), args.cost, args.capital)
+    ppf.SPREAD_BP = args.spread
+    pp = tuple(args.cash if a == "BIL" else a for a in ASSETS)
+    bonds = ("TLT", args.cash)
+    ret, price = load_data(pp)
+    res = compare(ret, price, load_cpi(), args.cost, args.capital, bonds=bonds, pp=pp)
     first = res[res["cartera"] == SPY]
     print(f"{len(first)} ventanas de {gp.YEARS} años, {first['inicio'].min():%Y-%m-%d} a "
-          f"{first['fin'].max():%Y-%m-%d} | {args.capital:,.0f} USD | IBKR {args.cost}")
-    report(res)
+          f"{first['fin'].max():%Y-%m-%d} | {args.capital:,.0f} USD | IBKR {args.cost}"
+          + (f" | media horquilla: {args.spread:g} pb por orden" if args.spread else ""))
+    report(res, bonds)
 
 
 if __name__ == "__main__":
