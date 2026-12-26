@@ -34,12 +34,12 @@ claramente a holdear BTC en riqueza y su t-stat ≈ 1,4; el carry rinde ya solo
 ~4-5%/año y asume riesgo de contraparte y de funding. El paper trading debe
 acumular semanas antes de decidir.
 
-## Experimento formal en marcha (2026-12-26)
+## Experimento formal: rechazado (2026-12-26)
 
 El cierre anterior se refiere a SFM v8. La comparación formal de universos con el pipeline
-causal (v4, nested walk-forward) está en marcha con `run_formal_experiment.py`, que se puede
-reanudar. Configuración, fechas del holdout, progreso y límites: sección «Experimento formal»
-de `work/formacion/Estado Crypto.md`.
+causal (v4, nested walk-forward) terminó el 2026-12-26: los tres universos fallan los gates
+predeclarados, el holdout sigue cerrado y **la línea queda cerrada**. Resultados, baselines, DSR y límites: sección
+«Experimento formal» de `work/formacion/Estado Crypto.md`.
 
 ## Status of the experiments
 

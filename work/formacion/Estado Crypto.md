@@ -7,9 +7,21 @@ hecho, qué evidencia existe, qué queda pendiente y qué condiciones deben
 cumplirse para avanzar. Complementa `Planificación Crypto.md`, que define el
 roadmap completo.
 
-Fecha de actualización: 2026-12-26 (experimento formal en marcha, sin resultados
-todavía; ver «Experimento formal»). Los resultados de la comparación de universos
-siguen siendo los del piloto del 2026-08-15.
+Fecha de actualización: 2026-12-26 (experimento formal terminado: los tres
+universos fallan los gates y el holdout sigue cerrado; ver «Resultados del experimento
+formal»).
+
+## Línea cerrada (2026-12-26)
+
+**La línea SFM v4 diaria (comparación de universos con nested walk-forward) queda cerrada**
+por decisión de Toni, tras el resultado negativo del experimento formal. No se selecciona
+ningún universo, no se abre el holdout y no se pasa a paper trading. El código, los
+resultados y este documento se conservan como registro. Las tareas pendientes de más abajo
+quedan sin efecto para esta línea. El cierre no se refiere a las demás estrategias crypto
+del proyecto (TSMOM y carry).
+
+Para retomar algo parecido haría falta una hipótesis distinta y un protocolo nuevo, escrito
+antes de ver resultados.
 
 ## Resumen ejecutivo
 
@@ -33,7 +45,7 @@ Estado de los gates principales:
 | Nested walk-forward | Superado técnicamente | Smoke de dos folds; holdout no evaluado |
 | Modelo de costes | Superado (offline); v2 disponible | Proxies train-only + módulo `execution_costs_v2.py` (maker/taker + order book), pendiente de integrar |
 | Comparación de universos | Piloto completo; gates rechazan | 6/6 combinaciones; `holdout_may_be_opened: false`; ninguna variante supera los gates |
-| Experimento formal | En marcha desde el 2026-12-26 | `run_formal_experiment.py`; 9 combinaciones; sin resultados todavía |
+| Experimento formal | Completo (2026-12-26); gates rechazan | 9/9 combinaciones; los tres universos fallan los cinco gates de rendimiento; `holdout_may_be_opened: false` |
 | Holdout final | Bloqueado | 2026-06-22 a 2026-12-23, 185 fechas; fecha final fijada el 2026-12-26 (en el piloto: 2026-03-02 a 2026-08-13) |
 | Paper trading | Bloqueado | Depende de todos los gates anteriores |
 
@@ -286,9 +298,9 @@ completarse la parte de microestructura indicada en «Pendiente».
 
 ### Pendiente
 
-- Ejecutar el piloto predeclarado: dos seeds, tres folds, cinco trials por fold,
+- (Hecho el 2026-08-15) Piloto predeclarado: dos seeds, tres folds, cinco trials por fold,
   diez épocas de búsqueda y quince épocas para el modelo final del fold.
-- Ejecutar el experimento formal con presupuesto aprobado.
+- Nada más con este protocolo: el experimento formal terminó el 2026-12-26 y rechaza los tres universos.
 - Comparar distribución por folds/seeds, no solo medias.
 - Aplicar bootstrap por bloques y corrección por multiple testing.
 - Congelar la variante final y generar manifest de decisión.
@@ -447,13 +459,80 @@ Principales artefactos:
 - **B3 — `baselines.py`.** Baselines t+1 (cash, equal-weight, buy-and-hold,
   momentum sin look-ahead), bootstrap por bloques del Sharpe, PSR y DSR
   (multiple testing). Conectado al nested y al agregado de universos
-  (2026-12-25), verificado solo con datos sintéticos. Pendiente: ejecutar el
-  experimento formal.
+  (2026-12-25) y ejecutado con datos
+  reales en el experimento formal del 2026-12-26.
 
 ## Experimento formal (2026-12-26)
 
-**Estado: en marcha, sin resultados todavía.** Los resultados se añadirán aquí
-cuando terminen las nueve combinaciones.
+**Estado: terminado.** Corrió sin cortes de las 02:07 a las 21:27 del 2026-12-26. Ningún
+universo supera los gates, así que no se selecciona ninguno y el holdout no se abre.
+
+### Resultados del experimento formal
+
+Sharpe neto por fold con costes calibrados:
+
+| Combinación | Fold 1 | Fold 2 | Fold 3 | Mediana |
+|---|---:|---:|---:|---:|
+| original_5, seed 42 | 2,64 | −3,45 | −1,71 | −1,71 |
+| original_5, seed 43 | 0,68 | −4,00 | −1,40 | −1,40 |
+| original_5, seed 44 | 1,49 | −4,43 | −0,74 | −0,74 |
+| full_9, seed 42 | 1,06 | −3,61 | −1,83 | −1,83 |
+| full_9, seed 43 | 2,41 | −3,50 | −1,04 | −1,04 |
+| full_9, seed 44 | 1,01 | −3,34 | −2,85 | −2,85 |
+| reduced_8 sin XLM, seed 42 | 2,22 | −3,69 | −1,58 | −1,58 |
+| reduced_8 sin XLM, seed 43 | −0,14 | −4,21 | −2,22 | −2,22 |
+| reduced_8 sin XLM, seed 44 | 0,15 | −2,93 | −3,48 | −2,93 |
+
+**Gates** (los de `experiment_protocol.json`, sin cambios):
+
+| Gate | Umbral | Original 5 | Completo 9 | Reducido 8 |
+|---|---|:--:|:--:|:--:|
+| Nº mínimo de seeds | 3 | ✓ | ✓ | ✓ |
+| Folds externos por seed | 3 | ✓ | ✓ | ✓ |
+| Mediana del Sharpe calibrado | ≥ 0 | ✗ (−1,40) | ✗ (−1,83) | ✗ (−2,22) |
+| Fracción de folds positivos | ≥ 0,667 | ✗ (0,33) | ✗ (0,33) | ✗ (0,22) |
+| Caída máxima del peor fold | ≥ −50 % | ✗ (−68,2 %) | ✗ (−69,0 %) | ✗ (−62,4 %) |
+| Sharpe medio con costes adversos | ≥ 0 | ✗ (−1,18) | ✗ (−1,39) | ✗ (−1,83) |
+| Folds que superan al benchmark | ≥ 0,5 | ✗ (0,11) | ✗ (0,11) | ✗ (0,00) |
+| **Resultado** | | **Rechazado** | **Rechazado** | **Rechazado** |
+
+El protocolo tiene además dos reglas de rechazo que el script no evalúa: que un solo fold
+decida la conclusión y que el signo cambie entre seeds. No alteran el veredicto, porque los
+tres universos ya fallan los otros gates.
+
+**Baselines y DSR** (folds, de 9, en los que el Sharpe de la estrategia es mejor):
+
+| Universo | Comprar y mantener | Pesos iguales | Momentum | Efectivo | DSR mediano | DSR máximo |
+|---|---:|---:|---:|---:|---:|---:|
+| Original 5 | 1 | 1 | 1 | 3 | 0,00002 | 0,00005 |
+| Completo 9 | 1 | 0 | 4 | 3 | 0,000001 | 0,0002 |
+| Reducido 8 | 2 | 2 | 3 | 2 | 0,00000005 | 0,000007 |
+
+El DSR corrige solo por las 9 combinaciones, no por los 30 trials de Optuna de cada fold. Ya
+es prácticamente cero; contar los trials lo bajaría más.
+
+**Lectura:**
+
+- La estrategia solo gana en el fold 1, cuando comprar y mantener también ganaba (entre +34 %
+  y +53 %). En los folds 2 y 3 pierde en las nueve combinaciones.
+- El fold 2 es ahora el peor: la estrategia pierde entre el 55 % y el 68 %, frente a entre el
+  41 % y el 52 % de comprar y mantener. En el piloto el peor era el tercero, pero las fechas de
+  los folds se han desplazado, así que no son comparables uno a uno.
+- El Sharpe de validación no anticipa el de test: en el fold 2 los mejores trials daban entre
+  3,3 y 7,0 en validación y después entre −2,9 y −4,4 en test.
+- El intervalo del 95 % del Sharpe (bootstrap por bloques) no queda por encima de cero en
+  ninguno de los 27 folds, y queda entero por debajo de cero en 11.
+- El presupuesto mayor no mejora el piloto: la mediana del original de cinco pasa de 0,04 a
+  −1,40. Parte del cambio puede venir de las fechas distintas.
+
+**Límites:** los 27 folds no son independientes, porque son tres periodos repetidos con
+distintas seeds y universos que comparten activos. Los costes son una aproximación OHLCV. El
+universo se eligió con activos que siguen existiendo hoy (sesgo de supervivencia).
+
+**Comprobaciones:** las nueve combinaciones usan los mismos datos hasta el 2026-12-23 y
+registran `evaluated: false` en el holdout. `full_9` con seed 42 reproduce exactamente la
+ejecución individual previa. A las 03:10 se actualizaron los CSV de CryptoCompare, pero el
+experimento no los lee.
 
 ### Configuración
 
@@ -518,8 +597,7 @@ python work/crypto/run_formal_experiment.py --dry-run   # qué está hecho y qu�
 python work/crypto/run_formal_experiment.py 2>&1 | tee -a ~/crypto_formal.log
 ```
 
-Duración estimada: unas 15 horas, extrapoladas de una sola ejecución (1 h 42 min).
-Mientras corre, el portátil debe estar enchufado y abierto y Ubuntu abierto. No hay que
+Duración real: 19 h 20 min. Mientras corre, el portátil debe estar enchufado y abierto y Ubuntu abierto. No hay que
 cambiar de rama ni modificar el código de `work/crypto`: cada combinación lo vuelve a
 leer al empezar.
 
@@ -573,18 +651,15 @@ costes del experimento son, por tanto, una aproximación.
 
 ## Siguiente acción
 
-El piloto está completo y sus gates rechazan las tres variantes; el holdout
-sigue bloqueado. Los próximos pasos, en orden, son:
+El piloto y el experimento formal están completos y los gates rechazan los tres universos.
+Según el protocolo, no se selecciona ninguno y el holdout sigue bloqueado.
 
-1. Aportar los datos reales de microestructura de B2. La integración de los
-   costes v2 y de los baselines (B3) en cada fold ya está hecha.
-2. Dejar que termine el experimento formal predeclarado (tres seeds, 30
-   trials/fold, 60 épocas), en marcha desde el 2026-12-26 con los umbrales
-   congelados y sin observar el holdout.
-3. Revisar los baselines, el bootstrap por bloques y el DSR que ese experimento
-   deja calculados (bloque `robustness` de `comparison.json`).
-4. Solo si alguna variante supera todos los gates de forma estable, congelarla,
-   generar el manifest de decisión y abrir el holdout una única vez.
+1. No repetir este experimento con otras seeds o más trials hasta que salga bien: sería
+   buscar el resultado, y el holdout dejaría de servir.
+2. Línea SFM v4 diaria cerrada el 2026-12-26. Una hipótesis distinta necesitaría un
+   protocolo nuevo escrito antes de ver resultados.
+3. Los datos reales de microestructura (B2) no son prioritarios mientras no haya señal: la
+   estrategia pierde también con los costes base.
 
 El detalle operativo de cada paso, con comandos, está en la sección
 «Plan accionable».
@@ -804,8 +879,8 @@ Módulo implementado: `work/crypto/baselines.py` (tests en
   por serie, y flags de si la estrategia bate cada baseline).
 - [x] Conectar `compare_to_baselines(...)` a la salida del experimento formal y
   aplicar DSR con `n_trials` = nº de universos × seeds y la varianza observada de
-  los Sharpes por fold (código conectado el 2026-12-25; el experimento formal
-  sigue sin ejecutarse).
+  los Sharpes por fold (conectado el 2026-12-25 y aplicado en el
+  experimento formal del 2026-12-26).
 - [ ] Regla previa: no interpretar diferencias entre universos dentro de ±1σ
   como señal.
 
@@ -919,17 +994,14 @@ Solo tras B1–B3. Presupuesto formal ya declarado en `experiment_protocol.json`
 (seeds 42, 43, 44; 30 trials/fold; 60 épocas). Congelar umbrales antes de mirar.
 
 - [x] Dry-run de la matriz de 9 combinaciones (2026-12-26).
-- [ ] Ejecutar el run formal completo: arrancado el 2026-12-26 a las 02:07 (hora
-  peninsular). El detalle, el progreso y cómo reanudarlo están en «Experimento
-  formal».
-- [ ] Evaluar los gates del run formal. El lanzador lo hace al terminar y escribe
-  `gate_evaluation.json`.
+- [x] Ejecutar el run formal completo (2026-12-26, de 02:07 a 21:27). Ver «Resultados del
+  experimento formal».
+- [x] Evaluar los gates del run formal: los tres universos, rechazados.
 - [ ] Analizar distribución por folds/seeds (no solo medias), contribución
   marginal por activo y por qué el fold 3 es sistemáticamente el peor (¿régimen
   de mercado?).
-- [ ] Si alguna variante supera todos los gates de forma estable, congelarla y
-  generar el manifest de decisión. Si ninguna, la decisión correcta es
-  no seleccionar y no abrir el holdout.
+- [x] Decisión: ninguna variante supera los gates, así que no se selecciona ninguna y no se
+  abre el holdout.
 
 ### Deseable D2 — Holdout final (Fase 5, solo si D1 pasa los gates)
 
