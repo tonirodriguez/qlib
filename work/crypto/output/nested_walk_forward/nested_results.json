@@ -1,0 +1,350 @@
+{
+  "aggregate": {
+    "sharpe_max": 1.4635095755389842,
+    "sharpe_mean": -1.097401422021526,
+    "sharpe_min": -3.4727105977987422,
+    "sharpe_std": 2.0194724438333793
+  },
+  "cost_model": "proxy",
+  "decision_rows": 1046,
+  "final_holdout": {
+    "end": "2026-12-23T00:00:00",
+    "evaluated": false,
+    "rows": 185,
+    "start": "2026-06-22T00:00:00"
+  },
+  "folds": [
+    {
+      "best_params": {
+        "batch_size": 16,
+        "dropout_rate": 0.35,
+        "freq_components": 20,
+        "hidden_dim": 64,
+        "lookback": 45,
+        "lr": 0.0029106359131330704,
+        "weight_decay": 1.3066739238053272e-05
+      },
+      "best_validation_sharpe": 0.6323051164712074,
+      "boundaries": {
+        "test_end": 766,
+        "test_start": 627,
+        "train_end": 523,
+        "train_start": 0,
+        "validation_end": 627,
+        "validation_start": 523
+      },
+      "calibrated_cost_metrics": {
+        "annualized_return": 0.6921965848643694,
+        "calmar": 2.2238301180538187,
+        "cvar_95": -0.07016035972472204,
+        "equity_final": 1.1434258746969914,
+        "max_drawdown": -0.3112632475936431,
+        "sharpe": 1.0553389750163287,
+        "sortino": 1.9595780984252005,
+        "var_95": -0.05519303436366198
+      },
+      "cost_calibration": {
+        "one_way_cost_by_asset": {
+          "ada": 0.002999034967944332,
+          "btc": 0.001908837831299198,
+          "doge": 0.0029354715583381225,
+          "eth": 0.0021208700835933614,
+          "link": 0.0031808047248591425,
+          "ltc": 0.002693475837258907,
+          "sol": 0.002795677798302639,
+          "xlm": 0.004066631041532028,
+          "xrp": 0.002377206126473007
+        },
+        "order_notional": 10000.0,
+        "source": "train-only daily OHLCV proxy",
+        "trained_through": "2025-01-14T00:00:00"
+      },
+      "cost_scenarios": {
+        "adverse": {
+          "annualized_return": 0.6973355166278645,
+          "calmar": 2.228614906433039,
+          "cvar_95": -0.07019615106582641,
+          "equity_final": 1.1443096244514572,
+          "max_drawdown": -0.3129008580136925,
+          "sharpe": 1.0594398964867757,
+          "sortino": 1.9696313173376387,
+          "turnover": 0.32608695652173914,
+          "var_95": -0.05501549949645996
+        },
+        "base": {
+          "annualized_return": 1.3231865978565795,
+          "calmar": 4.536370984090166,
+          "cvar_95": -0.06982644586563111,
+          "equity_final": 1.239584739811934,
+          "max_drawdown": -0.29168394781722784,
+          "sharpe": 1.4635095755389842,
+          "sortino": 2.7307710183774128,
+          "turnover": 0.32608695652173914,
+          "var_95": -0.053701817989349365
+        },
+        "optimistic": {
+          "annualized_return": 1.745579014991705,
+          "calmar": 6.226125780747805,
+          "cvar_95": -0.06966644586563112,
+          "equity_final": 1.2934853854429997,
+          "max_drawdown": -0.280363596213669,
+          "sharpe": 1.6762278746203625,
+          "sortino": 3.134360447508691,
+          "turnover": 0.32608695652173914,
+          "var_95": -0.053701817989349365
+        }
+      },
+      "date_ranges": {
+        "test": [
+          "2025-04-29T00:00:00",
+          "2025-09-14T00:00:00"
+        ],
+        "train": [
+          "2023-08-11T00:00:00",
+          "2025-01-14T00:00:00"
+        ],
+        "validation": [
+          "2025-01-15T00:00:00",
+          "2025-04-28T00:00:00"
+        ]
+      },
+      "fold": 1,
+      "test_metrics": {
+        "benchmark_final": 1.5060700178146362,
+        "direction_acc": 0.45639187574671447,
+        "equity_final": 1.239584739811934,
+        "max_drawdown": -0.29168394781722784,
+        "outperformance": -0.2664852780027023,
+        "sharpe": 1.4635095755389842,
+        "test_loss": 0.0017090779729187489,
+        "turnover": 0.32608695652173914
+      }
+    },
+    {
+      "best_params": {
+        "batch_size": 16,
+        "dropout_rate": 0.4,
+        "freq_components": 11,
+        "hidden_dim": 128,
+        "lookback": 20,
+        "lr": 0.005370741394037357,
+        "weight_decay": 0.0006215764324314726
+      },
+      "best_validation_sharpe": 4.3881753681195095,
+      "boundaries": {
+        "test_end": 905,
+        "test_start": 766,
+        "train_end": 662,
+        "train_start": 0,
+        "validation_end": 766,
+        "validation_start": 662
+      },
+      "calibrated_cost_metrics": {
+        "annualized_return": -0.969926330020405,
+        "calmar": -1.4065173053994275,
+        "cvar_95": -0.09693226271086368,
+        "equity_final": 0.322119068674421,
+        "max_drawdown": -0.6895943094026207,
+        "sharpe": -3.60629736435423,
+        "sortino": -5.646584716916277,
+        "var_95": -0.0665884827364692
+      },
+      "cost_calibration": {
+        "one_way_cost_by_asset": {
+          "ada": 0.003100150760144569,
+          "btc": 0.0019027589473635063,
+          "doge": 0.0029259098972135894,
+          "eth": 0.0021772534695255123,
+          "link": 0.0032283410913440235,
+          "ltc": 0.0028054493592152077,
+          "sol": 0.0028231565422927535,
+          "xlm": 0.0038579794334126956,
+          "xrp": 0.002451315376348037
+        },
+        "order_notional": 10000.0,
+        "source": "train-only daily OHLCV proxy",
+        "trained_through": "2025-06-02T00:00:00"
+      },
+      "cost_scenarios": {
+        "adverse": {
+          "annualized_return": -0.96966923569954,
+          "calmar": -1.4078295067306485,
+          "cvar_95": -0.0968328317006429,
+          "equity_final": 0.3230067551024216,
+          "max_drawdown": -0.6887689389396198,
+          "sharpe": -3.5979990038859784,
+          "sortino": -5.634292293486862,
+          "turnover": 0.10256410256410256,
+          "var_95": -0.06619168231487274
+        },
+        "base": {
+          "annualized_return": -0.9658323972800598,
+          "calmar": -1.4266000353288193,
+          "cvar_95": -0.0968328317006429,
+          "equity_final": 0.3356878707685501,
+          "max_drawdown": -0.6770169446370324,
+          "sharpe": -3.4727105977987422,
+          "sortino": -5.448181260164949,
+          "turnover": 0.10256410256410256,
+          "var_95": -0.06364168231487274
+        },
+        "optimistic": {
+          "annualized_return": -0.9635967196835609,
+          "calmar": -1.4369510833485413,
+          "cvar_95": -0.0968328317006429,
+          "equity_final": 0.3426371661189346,
+          "max_drawdown": -0.6705842187017159,
+          "sharpe": -3.4050524687543238,
+          "sortino": -5.340515739666711,
+          "turnover": 0.10256410256410256,
+          "var_95": -0.06281876564025879
+        }
+      },
+      "date_ranges": {
+        "test": [
+          "2025-09-15T00:00:00",
+          "2026-01-31T00:00:00"
+        ],
+        "train": [
+          "2023-08-11T00:00:00",
+          "2025-06-02T00:00:00"
+        ],
+        "validation": [
+          "2025-06-03T00:00:00",
+          "2025-09-14T00:00:00"
+        ]
+      },
+      "fold": 2,
+      "test_metrics": {
+        "benchmark_final": 0.4856553077697754,
+        "direction_acc": 0.4105461393596987,
+        "equity_final": 0.3356878707685501,
+        "max_drawdown": -0.6770169446370324,
+        "outperformance": -0.14996743700122528,
+        "sharpe": -3.4727105977987422,
+        "test_loss": 0.0016869691899046302,
+        "turnover": 0.10256410256410256
+      }
+    },
+    {
+      "best_params": {
+        "batch_size": 16,
+        "dropout_rate": 0.15000000000000002,
+        "freq_components": 15,
+        "hidden_dim": 48,
+        "lookback": 15,
+        "lr": 0.005313108344181227,
+        "weight_decay": 2.2171233364070216e-05
+      },
+      "best_validation_sharpe": -1.3112488477539574,
+      "boundaries": {
+        "test_end": 1046,
+        "test_start": 905,
+        "train_end": 801,
+        "train_start": 0,
+        "validation_end": 905,
+        "validation_start": 801
+      },
+      "calibrated_cost_metrics": {
+        "annualized_return": -0.6526915887795622,
+        "calmar": -2.017235677824644,
+        "cvar_95": -0.05573430880402471,
+        "equity_final": 0.6961626507994579,
+        "max_drawdown": -0.3235574284912962,
+        "sharpe": -1.829449478714975,
+        "sortino": -2.869199560577643,
+        "var_95": -0.03871455192565918
+      },
+      "cost_calibration": {
+        "one_way_cost_by_asset": {
+          "ada": 0.0030401090010300615,
+          "btc": 0.0018401950626526881,
+          "doge": 0.0029261120118806725,
+          "eth": 0.002190411616671398,
+          "link": 0.003201063304727955,
+          "ltc": 0.002778130212001364,
+          "sol": 0.0027606123846797303,
+          "xlm": 0.0036607714934518516,
+          "xrp": 0.0024119937999579075
+        },
+        "order_notional": 10000.0,
+        "source": "train-only daily OHLCV proxy",
+        "trained_through": "2025-10-19T00:00:00"
+      },
+      "cost_scenarios": {
+        "adverse": {
+          "annualized_return": -0.7085737610997519,
+          "calmar": -2.10440245520323,
+          "cvar_95": -0.056549414430345814,
+          "equity_final": 0.6555704979371599,
+          "max_drawdown": -0.3367101949236616,
+          "sharpe": -2.1701031163217173,
+          "sortino": -3.38153380561071,
+          "turnover": 0.4112903225806452,
+          "var_95": -0.03871455192565918
+        },
+        "base": {
+          "annualized_return": -0.5416987502321349,
+          "calmar": -1.7243446592029574,
+          "cvar_95": -0.05486012308938163,
+          "equity_final": 0.7655187565622329,
+          "max_drawdown": -0.3141476080020391,
+          "sharpe": -1.2830032438048198,
+          "sortino": -2.0211158860035887,
+          "turnover": 0.4112903225806452,
+          "var_95": -0.03853255090713501
+        },
+        "optimistic": {
+          "annualized_return": -0.416855956308675,
+          "calmar": -1.3645705067712337,
+          "cvar_95": -0.05423248840059553,
+          "equity_final": 0.8313544924582362,
+          "max_drawdown": -0.3054850988671578,
+          "sharpe": -0.8081996234708564,
+          "sortino": -1.2794397143903902,
+          "turnover": 0.4112903225806452,
+          "var_95": -0.03808008554458618
+        }
+      },
+      "date_ranges": {
+        "test": [
+          "2026-02-01T00:00:00",
+          "2026-06-21T00:00:00"
+        ],
+        "train": [
+          "2023-08-11T00:00:00",
+          "2025-10-19T00:00:00"
+        ],
+        "validation": [
+          "2025-10-20T00:00:00",
+          "2026-01-31T00:00:00"
+        ]
+      },
+      "fold": 3,
+      "test_metrics": {
+        "benchmark_final": 0.847317636013031,
+        "direction_acc": 0.47644444444444445,
+        "equity_final": 0.7655187565622329,
+        "max_drawdown": -0.3141476080020391,
+        "outperformance": -0.08179887945079811,
+        "sharpe": -1.2830032438048198,
+        "test_loss": 0.001023888005875051,
+        "turnover": 0.4112903225806452
+      }
+    }
+  ],
+  "instruments": [
+    "btc",
+    "eth",
+    "sol",
+    "xlm",
+    "ada",
+    "xrp",
+    "doge",
+    "link",
+    "ltc"
+  ],
+  "n_trials_per_fold": 30,
+  "protocol": "nested_walk_forward",
+  "seed": 42
+}
