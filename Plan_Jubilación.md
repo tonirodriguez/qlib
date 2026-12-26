@@ -225,6 +225,41 @@ No es "qué estrategia da más", es **cuánta caída se aguanta sin tocar el din
 
 Variante a considerar (**"bond tent"**): subir el peso de bonos hasta ~70 % justo antes y durante los primeros años de jubilación (el momento de mayor riesgo de secuencia) y después volver a subir la bolsa.
 
+### Comprobación con los datos: glide path frente a 60/40 fijo
+
+`work/estrategias/glide_path.py` (191 líneas, pruebas en `test_glide_path.py`) simula entrar a los 58 y
+llegar a los 67 con las dos carteras: misma pata (SPY/TLT), mismo calendario de rebalanceo (cada
+aniversario) y mismas comisiones (IBKR fixed); solo cambia el peso objetivo. 128 ventanas de 9 años
+(una por mes de entrada entre 2007-05-30 y 2026-12-16), con el capital inicial de 50.000 USD.
+
+| Métrica (ventanas de 9 años) | Glide path 60→40 | 60/40 fijo |
+|---|---:|---:|
+| Capital final: peor / P10 / **mediana** / P90 / mejor | 77.918 / 87.319 / **99.767** / 128.091 / 147.169 | 87.650 / 96.093 / **109.284** / 136.051 / 156.805 |
+| Capital final real (P10 / mediana / P90) | 65.266 / **84.621** / 110.346 | 74.689 / **88.348** / 115.217 |
+| CAGR: peor / P10 / **mediana** / P90 / mejor | 5,05 / 6,39 / **7,98** / 11,02 / 12,74 % | 6,44 / 7,53 / **9,08** / 11,76 / 13,54 % |
+| Caída máxima: peor / P10 / **mediana** / P90 / mejor | −29,8 / −29,4 / **−24,3** / −7,7 / −7,4 % | −28,7 / −27,7 / **−24,1** / −10,7 / −7,9 % |
+
+Diferencia ventana a ventana (glide path − 60/40 fijo):
+
+- **Capital final: mediana −9.065 USD** (rango −14.497 a +3.605); **el glide path gana solo en el 1,6 % de las ventanas**.
+- **Caída máxima: mediana 0,00 pp** (rango −2,19 a +3,42; positivo = cae menos); **cae menos en el 48 % de las ventanas**.
+
+**Conclusión**: en este periodo, el glide path **no redujo la caída máxima de forma apreciable** y
+**restó ~9.000 USD de mediana** (≈ 1,1 pp de CAGR). Tiene sentido: la exposición a bolsa baja
+al final del plan (años 62-67), pero las crisis del periodo (2008, 2020, 2022) cayeron en tramos
+intermedios de muchas ventanas o al principio, cuando las dos carteras ya cotizan igual. La lección
+para el caso real: el glide path protege del riesgo de secuencia **solo si la crisis llega cerca de la
+jubilación**; si llega antes, la mejor caída se consigue con el colchón de renta fija corta (los 3-5
+años de retiradas), que es lo que sí ataca ese riesgo.
+
+Limitación importante: las 128 ventanas se solapan (dos consecutivas comparten el 99 % del tiempo);
+sin solaparse solo caben 2, así que los percentiles describen este periodo, **no son probabilidades**.
+
+Ventana a ventana y distribución completa: **sección 11 del notebook**
+(`work/estrategias/permanent_portfolio.ipynb`, 2 gráficos) y
+`.venv/bin/python work/estrategias/glide_path.py --cost fixed --capital 50000`.
+
+
 ### Lo que cambiaría la conclusión (y no sé)
 - Gastos previstos y pensión pública; otros ahorros e inmuebles; si se piensa retirar antes de los 67.
 - Tolerancia real al riesgo: ¿qué harías si la cartera cae un 25 %?
@@ -249,9 +284,7 @@ Variante a considerar (**"bond tent"**): subir el peso de bonos hasta ~70 % just
 - [ ] **Repetir con datos globales y europeos**: usar `eu_etf_data` (40 ETFs: 20 Europa / 20 global) y `eu600_data` (STOXX 600 con composición PIT) cuando estén sincronizados en esta máquina; construir el PP y el 60/40 **en euros** con instrumentos UCITS.
 - [ ] **Simular en euros**: descargar y guardar `DEXUSEU` (USD/EUR) en `work/estrategias/data/` y calcular retornos en EUR y el efecto divisa; evaluar cobertura (EUR-hedged) para la parte de bolsa y bonos.
 - [ ] **España: fondos, traspasos y fiscalidad** — fondos vs ETFs (traspaso sin tributar en España frente a tributar en cada venta), retención de dividendos de EE. UU. (W-8BEN 15 %), ETFs UCITS irlandeses de acumulación, y que IBKR no ofrece traspasos de fondos españoles. **Consultar asesor fiscal.**
-- [ ] **Añadir al notebook la simulación del glide path** (60/40 → 40/60) frente a un 60/40 fijo en ventanas de 9 años: distribución del capital final y caída máxima.
-  *Código listo* (`glide_path.py` y sección 11 del notebook). **Falta ejecutarlo con `us_data` y escribir aquí las conclusiones**:
-  `.venv/bin/python work/estrategias/glide_path.py --cost fixed --capital 50000`
+- [x] **Simulación del glide path** (60/40 → 40/60) frente a 60/40 fijo en ventanas de 9 años: hecha con `us_data` (128 ventanas). Resultado: −9.065 USD de mediana a favor del 60/40 fijo y **caída máxima sin mejora apreciable** (mediana 0,00 pp); el glide path gana en el 1,6 % de las ventanas. Detalle y conclusiones en §4; código en `work/estrategias/glide_path.py`, pruebas en `test_glide_path.py`, sección 11 del notebook ejecutada.
 - [ ] **Revisar el convenio de `$change`** en los datasets europeos (allí sí es retorno total) y en cualquier backtest que lo use como retorno.
 - [ ] Probar `SHY` en lugar de `BIL` para la pata de liquidez y evaluar el coste de la horquilla.
 - [ ] Actualizar los resultados cuando el dataset `us_data` se refresque (hoy llega al 2026-12-16).
