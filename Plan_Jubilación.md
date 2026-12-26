@@ -394,6 +394,35 @@ Ventana a ventana y distribución completa: **sección 11 del notebook**
 `.venv/bin/python work/estrategias/glide_path.py --cost fixed --capital 50000`.
 
 
+### Comprobación con los datos: la fase de retirada (de los 67 en adelante)
+
+Sección 12 del notebook. Se parte de **100.000 USD a los 67** (≈ los 50.000 € del plan tras 9 años al 60/40) y se
+**retira cada mes 1/12 de la retirada anual, ajustada por el CPI**; la retirada sale proporcionalmente de las
+patas, con rebalanceo anual al peso objetivo y comisiones IBKR Fixed. Cuatro carteras: 100 % SPY, 60/40 (SPY/TLT),
+40/60 (SPY/TLT, llegada del glide path) y Cartera Permanente 25×4.
+
+| Con retirada del 4 % anual | Capital final | Capital final real (USD de 2007) | Capital mínimo | ¿Se agota? |
+|---|---:|---:|---:|---|
+| 100 % SPY | 271.294 | **166.346** | 45.563 | no |
+| 60/40 (TLT) | 208.184 | 127.650 | 72.370 | no |
+| 40/60 (TLT) | 162.101 | 99.394 | 86.813 | no |
+| Cartera Permanente | 153.378 | 94.045 | **92.641** | no |
+
+- **Ninguna se agota** en 19,7 años y todas acaban por encima de los 100.000 USD nominales. En dólares de
+  2007 (el CPI subió un 63 %) la bolsa gana con holgura (166 k) y las dos conservadoras acaban **empatando
+  con la inflación** (99 k y 94 k).
+- **El susto intermedio** es donde se ve el riesgo de secuencia: el capital mínimo es **45.563 USD** en 100 %
+  SPY (cayó ~55 % en 2008 con retiradas en marcha), 72.370 en 60/40, 86.813 en 40/60 y **92.641 en el PP**.
+- **Tasa máxima** que aguanta estos 19,7 años (bisección): **6,9 %** SPY · 7,7 % 60/40 · 7,8 % 40/60 · 7,4 % PP.
+  Cifras altas porque el periodo fue excepcional: **no son un número para planificar** (la referencia clásica es
+  el 4 % con ventanas de 30 años y periodos peores).
+- Capital final con otras tasas (USD): al 3 % → 365 k / 265 k / 205 k / 199 k; al 5 % → 177 k / 152 k / 119 k /
+  108 k; al 6 % → 83 k / 95 k / 76 k / 62 k.
+
+**Limitación**: 19,7 años de datos = **una sola ventana** de retirada, la que empieza el 2007-05-30 (justo antes
+_de_ la crisis financiera). Es un test exigente pero es una única historia: todo en USD, sin horquilla, impuestos
+ni otras rentas.
+
 ### Lo que cambiaría la conclusión (y no sé)
 - Gastos previstos y pensión pública; otros ahorros e inmuebles; si se piensa retirar antes de los 67.
 - Tolerancia real al riesgo: ¿qué harías si la cartera cae un 25 %?
@@ -422,7 +451,7 @@ Ventana a ventana y distribución completa: **sección 11 del notebook**
 - [ ] **España: fondos, traspasos y fiscalidad** — fondos vs ETFs (traspaso sin tributar en España frente a tributar en cada venta), retención de dividendos de EE. UU. (W-8BEN 15 %), ETFs UCITS irlandeses de acumulación, y que IBKR no ofrece traspasos de fondos españoles. **Consultar asesor fiscal.**
 - [x] **Simulación del glide path** (60/40 → 40/60) frente a 60/40 fijo en ventanas de 9 años: hecha con `us_data` (128 ventanas). Resultado: −9.065 USD de mediana a favor del 60/40 fijo y **caída máxima sin mejora apreciable** (mediana 0,00 pp); el glide path gana en el 1,6 % de las ventanas. Detalle y conclusiones en §4; código en `work/estrategias/glide_path.py`, pruebas en `test_glide_path.py`, sección 11 del notebook ejecutada.
 - [x] **Comparar todas las estrategias con el mismo método** (`comparar_estrategias.py`, §3.6), incluido el glide path hacia letras del Tesoro (`BIL`).
-- [ ] **Simular la fase de retirada** (67 años en adelante): cuánto dura el capital con cada estrategia.
+- [x] **Simular la fase de retirada** (67 años en adelante): hecha, sección 12 del notebook (100.000 USD, retirada mensual ajustada por CPI, rebalanceo anual, comisiones IBKR). Con el 4 % ninguna cartera se agota en 19,7 años; capital mínimo 45,6 k (SPY) frente a 92,6 k (PP); tasa máxima 6,9–7,8 % (cifra del periodo, no planificable). Detalle en §4.
 - [ ] **Revisar el convenio de `$change`** en los datasets europeos (allí sí es retorno total) y en cualquier backtest que lo use como retorno.
 - [ ] Probar `SHY` en lugar de `BIL` para la pata de liquidez y evaluar el coste de la horquilla.
 - [ ] Actualizar los resultados cuando el dataset `us_data` se refresque (hoy llega al 2026-12-16).
@@ -435,7 +464,7 @@ Ventana a ventana y distribución completa: **sección 11 del notebook**
 | Fichero | Qué es |
 |---|---|
 | `work/estrategias/permanent_portfolio.py` | Script: datos, comisiones IBKR, simulación, métricas, CPI |
-| `work/estrategias/permanent_portfolio.ipynb` | Notebook didáctico (12 secciones, tablas, 5 gráficos) |
+| `work/estrategias/permanent_portfolio.ipynb` | Notebook didáctico (13 secciones, tablas, 6 gráficos; la §12 es la fase de retirada) |
 | `work/estrategias/glide_path.py` | Script: glide path 60/40 → 40/60 frente a 60/40 fijo en ventanas de 9 años (pruebas en `test_glide_path.py`) |
 | `work/estrategias/comparar_estrategias.py` | Script: todas las estrategias con el mismo método (§3.6; pruebas en `test_comparar_estrategias.py`) |
 | `work/estrategias/data/CPIAUCSL.csv` | CPI de FRED (cacheado; se descarga si falta) |
