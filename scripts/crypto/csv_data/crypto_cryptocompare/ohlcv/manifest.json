@@ -4,65 +4,65 @@
     "ADA": {
       "file": "ada.csv",
       "first_date": "2017-10-01 00:00:00+00:00",
-      "last_date": "2026-12-23 00:00:00+00:00",
-      "rows": 3371,
-      "sha256": "b0a1b232aff4cb9a286d9159489b9cc501309d7cad89d6f89fa982f0e1912d34"
+      "last_date": "2026-12-25 00:00:00+00:00",
+      "rows": 3373,
+      "sha256": "2358424054842af74f3f45b66aa52e1ecfb6d9d6af02db99f26396fdf671a8a5"
     },
     "BTC": {
       "file": "btc.csv",
       "first_date": "2010-07-17 00:00:00+00:00",
-      "last_date": "2026-12-23 00:00:00+00:00",
-      "rows": 6004,
-      "sha256": "6719e9b1dd9cb32c8be2c000d2941e0ed5c49591fe95ffe4571b46bc5a44b797"
+      "last_date": "2026-12-25 00:00:00+00:00",
+      "rows": 6006,
+      "sha256": "3af9196e8256e3ae07b6fb7fcbc485cb0964761698dcb3177812950a2a0a378a"
     },
     "DOGE": {
       "file": "doge.csv",
       "first_date": "2014-02-01 00:00:00+00:00",
-      "last_date": "2026-12-23 00:00:00+00:00",
-      "rows": 4709,
-      "sha256": "86b59aa895e9845634074a4e86b7485ec999dbf1010d37cf56055b1f2c15d625"
+      "last_date": "2026-12-25 00:00:00+00:00",
+      "rows": 4711,
+      "sha256": "4474d9fef706818ac20d1c42730e1a9218177204dddd5aef158817dc81b0037f"
     },
     "ETH": {
       "file": "eth.csv",
       "first_date": "2015-08-07 00:00:00+00:00",
-      "last_date": "2026-12-23 00:00:00+00:00",
-      "rows": 4157,
-      "sha256": "3a8769e9f6e3bd212676e018ededf55e7e84d0ecd6cb0d6b76b9267ee88774cd"
+      "last_date": "2026-12-25 00:00:00+00:00",
+      "rows": 4159,
+      "sha256": "4e4debaaf66860756819b472ddd8d3d596bc1b5fe111b9399e98fe8aaf2d9fe2"
     },
     "LINK": {
       "file": "link.csv",
       "first_date": "2017-09-21 00:00:00+00:00",
-      "last_date": "2026-12-23 00:00:00+00:00",
-      "rows": 3381,
-      "sha256": "ae58920b9e89220e6f5e0362680ac4103ca21a9f12eff1b5fcae11eecad9bb27"
+      "last_date": "2026-12-25 00:00:00+00:00",
+      "rows": 3383,
+      "sha256": "0d7baa872e02e09b3cc9ecf6b143f2958bb1ab232b4c88d922fc61360f701413"
     },
     "LTC": {
       "file": "ltc.csv",
       "first_date": "2013-09-29 00:00:00+00:00",
-      "last_date": "2026-12-23 00:00:00+00:00",
-      "rows": 4834,
-      "sha256": "9909f741c13fbcb1280ad4b06f434d9d6611b476edcdb786d20655b1d7e03dda"
+      "last_date": "2026-12-25 00:00:00+00:00",
+      "rows": 4836,
+      "sha256": "e0e94367f645cdc1678556cf2d2dab27c9d00b2f4055cf2d4fe83bab2c07dc72"
     },
     "SOL": {
       "file": "sol.csv",
       "first_date": "2020-04-10 00:00:00+00:00",
-      "last_date": "2026-12-23 00:00:00+00:00",
-      "rows": 2449,
-      "sha256": "8df7a587e8635557dce884c199a14c8bbaaa075a844c439836c324c8b84eeaa4"
+      "last_date": "2026-12-25 00:00:00+00:00",
+      "rows": 2451,
+      "sha256": "a37ea6083fab4659191e7407f18768d53759a88f86efe10746d4299bdd16fe1a"
     },
     "XLM": {
       "file": "xlm.csv",
       "first_date": "2014-09-04 00:00:00+00:00",
-      "last_date": "2026-12-23 00:00:00+00:00",
-      "rows": 4494,
-      "sha256": "d7296e282069d15efbb3543a4d0e3a9bb7f26a28311abed671b45f8c862d685b"
+      "last_date": "2026-12-25 00:00:00+00:00",
+      "rows": 4496,
+      "sha256": "c1491336fc9552f375d69aaf8ab4a645588bfc04d10575e357ec9b6ef1279eb3"
     },
     "XRP": {
       "file": "xrp.csv",
       "first_date": "2015-01-29 00:00:00+00:00",
-      "last_date": "2026-12-23 00:00:00+00:00",
-      "rows": 4347,
-      "sha256": "6fda5078eccdbb26227ff4243bead13fd2511ae661af0a1a0d54b73e40446221"
+      "last_date": "2026-12-25 00:00:00+00:00",
+      "rows": 4349,
+      "sha256": "5701b2b4262f8bbcbda2c38cea86f9c1fe32b4300f65ea281ea1618c32c48e79"
     }
   },
   "source": "coinbase-daily-incremental"
