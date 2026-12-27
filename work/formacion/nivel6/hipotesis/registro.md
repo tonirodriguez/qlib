@@ -4,6 +4,6 @@ Aquí se apunta **todo** lo que se prueba, salga como salga. El número de filas
 
 | Nº | Hipótesis | Prerregistro | Ejecución | Variantes | Veredicto |
 |---|---|---|---|---:|---|
-| 001 | [Cambio de mes](001_cambio_de_mes.md) | 2026-12-27 | pendiente | 1 | pendiente |
+| 001 | [Cambio de mes](001_cambio_de_mes.md) | 2026-12-27 | 2026-12-27 | 1 | Abandono: 0,011 puntos por día (de −0,060 a 0,081), frente a 0,15 publicado |
 
 Antes de este registro, el proyecto ya había hecho once auditorías sin ventaja demostrada (ver `OBJETIVO.md`). También cuentan como intentos.

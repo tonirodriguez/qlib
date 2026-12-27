@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Fecha del prerregistro** | 2026-12-27 |
-| **Commit del prerregistro** | (ver el resultado) |
-| **Estado** | prerregistrada |
+| **Commit del prerregistro** | `56e95db90bfd73de937fb75831b189ce6995cbb8` (01:03:47) |
+| **Estado** | cerrada: abandono |
 
 ## Antes de ejecutar
 
@@ -36,4 +36,26 @@
 
 ## Resultado
 
-Pendiente.
+**Fecha de ejecución y commit:** 2026-12-27, unos segundos después del commit del prerregistro. Una sola vez. Cifras completas en `001_resultado.json`.
+
+**Cifras**
+
+| | |
+|---|---:|
+| Periodo | 2006-01-03 a 2026-12-24 |
+| Cambios de mes | 250 |
+| Diferencia media por día | 0,011 puntos |
+| Intervalo del 95 % | de −0,060 a 0,081 |
+| t y valor p | 0,30 y 0,77 |
+| Efecto detectable de verdad | 0,10 puntos |
+| Sharpe solo en el cambio de mes, con costes | 0,16 |
+| Sharpe siempre invertido | 0,56 |
+
+**Veredicto, según el criterio escrito:** **abandono.** El intervalo queda entero por debajo de 0,15, el efecto publicado. Tampoco se cumple ninguna de las dos condiciones de éxito.
+
+**Desviaciones del plan:** una. El plan decía «hasta el último mes completo». La diferencia media lo cumple, pero los dos Sharpes se calcularon hasta el 24 de diciembre de 2026, con el mes a medias. No afecta al veredicto, que depende solo de la diferencia media.
+
+**Lo que no se puede concluir:**
+- Que el efecto no existiera antes de 2006.
+- Que sea exactamente cero: caben diferencias de hasta 0,08 puntos por día.
+- Por qué no aparece. Puede haberse agotado al publicarse o no haber sido real; estos datos no lo distinguen.

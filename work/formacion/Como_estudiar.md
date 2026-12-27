@@ -28,13 +28,19 @@ Son cinco sesiones y un repaso corto. Cinco días sueltos valen más que cinco h
 
 **Cuándo pasar de nivel:** cuando respondas a sus preguntas sin mirar, dos días después de haberlo estudiado.
 
-**Tu calendario:** ya hay tres niveles escritos, pero no los estudies a la vez.
+**Tu calendario:** los siete niveles ya están escritos, pero no los estudies a la vez.
 
-| Semana | Nivel |
-|---|---|
-| 1 | 0, los datos |
-| 2 y 3 | 1, el motor |
-| 4 y 5 | 2, la estadística |
+| Semana | Nivel | Si solo te quedas con una cosa |
+|---|---|---|
+| 1 | 0, los datos | Qué empresas faltan |
+| 2 y 3 | 1, el motor | El orden de lo que pasa cada día |
+| 4 y 5 | 2, la estadística | Cuántos datos independientes hay |
+| 6 y 7 | 3, la hipótesis nula | Cuántas ideas se probaron |
+| 8 | 4, los factores | Qué parte era solo mercado |
+| 9 | 5, la validación | Qué días ocupa cada dato |
+| 10 | 6, el protocolo | Escribir el criterio antes |
+
+Si una semana no puedes, muévelo todo. Ir más rápido no ayuda; saltarse los ejercicios, tampoco.
 
 ---
 
@@ -143,6 +149,141 @@ t = 1,3, y el intervalo va más o menos de −2 a +10. Puede ser buena o puede s
 
 ---
 
+## Nivel 3: la hipótesis nula
+
+**Lee:** `nivel3/nivel3_explicacion.md`, y luego `igualar_medias`, `barajar_bloques` y `p_valor`. Son diez líneas entre las tres.
+**La idea en una frase:** un resultado no significa nada hasta saber qué sale cuando no hay nada y cuántas veces se intentó.
+
+**Ejercicio 1.** Pruebas 10 ideas inútiles. ¿Qué probabilidad hay de que al menos una parezca buena al 5 %?
+
+<details><summary>Solución</summary>
+
+1 − 0,95¹⁰ = 40 %.
+</details>
+
+**Ejercicio 2.** Fabricas 199 mercados sin señal. En 9 de ellos sale un Sharpe igual o mejor que el tuyo. ¿Cuál es el valor p?
+
+<details><summary>Solución</summary>
+
+(1 + 9) / (1 + 199) = 0,05. Se suma uno porque tu resultado también es uno de los posibles; así nunca sale un cero, que sería presumir de una certeza que no tienes.
+</details>
+
+**Ejercicio 3.** Alguien te enseña una estrategia con un Sharpe de 0,9 y dice que es la mejor de 20. Con la tabla del nivel, ¿te impresiona? ¿Qué le preguntas?
+
+<details><summary>Solución</summary>
+
+No mucho: la mejor de 20 ideas inútiles suele dar 0,6, y pasa de 1,03 en 5 de cada 100 casos. Le preguntaría si de verdad fueron 20, contando las variantes que descartó por el camino.
+</details>
+
+**Rompe:** en `calibracion_nula.py`, haz que `igualar_medias` devuelva `ret` sin cambios. ¿Qué prueba falla y qué significa?
+
+<details><summary>Solución</summary>
+
+`test_barajar_no_quita_la_senal_si_no_se_igualan_las_medias`. Significa que los mercados «sin señal» sí la tienen: las acciones que más suben siguen siendo las mismas.
+</details>
+
+---
+
+## Nivel 4: factores y atribución
+
+**Lee:** `nivel4/nivel4_explicacion.md`. Del código basta con entender qué entra y qué sale de `atribuir`.
+**La idea en una frase:** antes de llamar habilidad a una ganancia, réstale lo que habría dado un ETF.
+
+**Ejercicio 1.** El efectivo da un 3 %, la bolsa un 10 % y tu cartera un 9 %, con beta 0,5. ¿Cuál es tu alfa? ¿Lo hiciste peor que la bolsa?
+
+<details><summary>Solución</summary>
+
+La bolsa dio 7 puntos sobre el efectivo; con beta 0,5 te tocaban 3,5. Sacaste 6. Alfa = 2,5 puntos. Ganaste menos que la bolsa, pero más de lo que correspondía a tu riesgo.
+</details>
+
+**Ejercicio 2.** Una cartera tiene un alfa del 5 % con t = 3,4. ¿Qué es lo primero que haces?
+
+<details><summary>Solución</summary>
+
+Revisar los datos. Es justo el caso de la lista de miembros de hoy aplicada hacia atrás. La t descarta la suerte, no un error.
+</details>
+
+**Ejercicio 3.** Un fondo de empresas pequeñas gana al S&P 500 cinco años seguidos. ¿Qué puede estar pasando?
+
+<details><summary>Solución</summary>
+
+Que las pequeñas hayan subido más que las grandes. Hay que compararlo con un índice de pequeñas: si lo iguala, es el factor tamaño y no habilidad del gestor.
+</details>
+
+**Rompe:** en `atribuir`, cambia `np.ones(n)` por `np.zeros(n)`. Antes de ejecutar: ¿qué estás obligando a que valga cero?
+
+<details><summary>Solución</summary>
+
+El alfa: esa columna de unos es la que lo recoge. El programa ni siquiera llega a calcular, porque una columna de ceros no aporta nada y salta el aviso de factores repetidos. Fallan casi todas las pruebas.
+</details>
+
+---
+
+## Nivel 5: la validación temporal
+
+**Lee:** `nivel5/nivel5_explicacion.md`, y luego `cv_purgada`. Lo importante es una sola línea: `entrena = ...`.
+**La idea en una frase:** un dato no ocurre en un día, ocupa todos los días que tarda en saberse su resultado.
+
+**Ejercicio 1.** Rentabilidad a 5 días, un día de retraso, y el examen va del día 51 al 60. ¿Cuál es el último día que sirve antes del examen, y el primero después, sin embargo?
+
+<details><summary>Solución</summary>
+
+Cada dato ocupa de t a t + 6. Antes: t + 6 < 51, hasta el **44**. Después: el último del examen llega al 66, así que desde el **67**.
+</details>
+
+**Ejercicio 2.** Un tutorial obtiene un IC de 0,30 usando `KFold(shuffle=True)` con rentabilidades a 20 días. ¿Qué opinas?
+
+<details><summary>Solución</summary>
+
+Que está midiendo la fuga. En nuestro experimento, ese método da 0,32 con una señal que no predice nada.
+</details>
+
+**Ejercicio 3.** ¿Por qué con rentabilidades a 120 días la purga duele mucho más que a 5 días?
+
+<details><summary>Solución</summary>
+
+Porque se tiran unos 120 días a cada lado de cada examen, en vez de 5. Con 8 años y 5 partes se pierde alrededor de una octava parte de los datos en cada una. Es otra forma de ver que a 120 días hay poca información.
+</details>
+
+**Rompe:** en `cv_purgada`, cambia `largo = retraso + horizonte` por `largo = 0`. ¿Qué prueba lo detecta?
+
+<details><summary>Solución</summary>
+
+`test_ningun_tramo_se_pisa` y `test_revisar_pilla_a_los_que_no_purgan`. Fíjate en que `test_una_senal_inutil` puede seguir pasando: la fuga de los bordes es pequeña en ese ejemplo. **Que el resultado parezca correcto no demuestra que el método lo sea.**
+</details>
+
+---
+
+## Nivel 6: el protocolo de investigación
+
+**Lee:** `nivel6/nivel6_explicacion.md` y `hipotesis/001_cambio_de_mes.md` entero.
+**La idea en una frase:** decide qué te haría cambiar de opinión antes de ver el resultado.
+
+**Ejercicio 1.** «El oro protege en las crisis». ¿Por qué no sirve como predicción? Reescríbela.
+
+<details><summary>Solución</summary>
+
+No se puede fallar: ¿qué es proteger, y qué es una crisis? Una versión válida: «en los meses en que el S&P 500 cae más de un 5 %, la rentabilidad media del oro es mayor que cero».
+</details>
+
+**Ejercicio 2.** Un experimento da un intervalo de −0,06 a 0,08, y otro, de −0,40 a 0,50. Buscabas un efecto de 0,15. ¿Dicen lo mismo?
+
+<details><summary>Solución</summary>
+
+No. El primero descarta tu efecto: 0,15 queda fuera. El segundo no dice nada: caben el 0,15, el cero y lo contrario.
+</details>
+
+**Ejercicio 3, el examen final.** Copia la plantilla como `002_...md` y escribe una hipótesis tuya, hasta «Número de variantes». **No la ejecutes.** Enséñasela antes a Claude y pídele que busque cómo podrías hacer trampas con ese plan.
+
+**Rompe:** no hay código que romper. Abre el prerregistro 001 y busca su punto más débil.
+
+<details><summary>Una respuesta posible</summary>
+
+El porqué: el plan reconoce que nadie sabe por qué debería funcionar. Un efecto sin explicación tiene más papeletas de ser casualidad. También se elige porque es famoso, y los efectos famosos son los que salieron bien.
+</details>
+
+---
+
 ## Qué leer
 
 Una lectura por nivel, durante la semana en que lo estudias:
@@ -151,6 +292,10 @@ Una lectura por nivel, durante la semana en que lo estudias:
 |---|---|
 | 1 | Arnott, Harvey y Markowitz, [*A Backtesting Protocol in the Era of Machine Learning*](https://people.duke.edu/~charvey/Research/Published_Papers/P138_A_backtesting_protocol.pdf) |
 | 2 | Lakens, [*Improving Your Statistical Inferences*](https://lakens.github.io/statistical_inferences): capítulos 1 (valores p), 7 (intervalos) y 8 (tamaño de muestra). Es libre |
+| 3 | Bailey y López de Prado, [*The Deflated Sharpe Ratio*](https://papers.ssrn.com/abstract=2460551) |
+| 4 | Ang, *Asset Management* (2014), capítulos 1 a 4. Es un libro de pago |
+| 5 | López de Prado, *Advances in Financial Machine Learning* (2018), capítulo 7. Es un libro de pago |
+| 6 | Volver a leer a Arnott, Harvey y Markowitz. Ahora se entiende de otra manera |
 
 Están en inglés. Las demás lecturas del plan pueden esperar.
 
@@ -160,3 +305,16 @@ Están en inglés. Las demás lecturas del plan pueden esperar.
 - **Cuéntale tu predicción** antes de pedir la respuesta.
 - **Explícale tú el tema** y pídele que busque el fallo.
 - Si no entiendes algo, pide **otro ejemplo con números**, no la misma explicación más larga.
+
+## Cómo saber que has terminado
+
+Con el plan cerrado, tienes que poder hacer esto:
+
+1. Ante unos datos, decir **qué falta** y a quién perjudica.
+2. Ante un backtest ajeno, encontrar **qué sabía antes de tiempo**.
+3. Ante una señal, decir **si los datos pueden contestar**, antes de medir.
+4. Ante un buen resultado, preguntar **cuántos intentos hubo**.
+5. Ante una ganancia, separar **mercado, factores y lo que queda**.
+6. Entregar un «no ha funcionado» **sin sentir que has perdido el tiempo**.
+
+La hipótesis 001 es un ejemplo del último punto.

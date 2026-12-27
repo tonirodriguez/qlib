@@ -1,0 +1,33 @@
+{
+ "desde": "2006-01-03",
+ "hasta": "2026-12-24",
+ "cambios_de_mes": 250,
+ "diferencia_media": 0.010632175842299429,
+ "intervalo_95": [
+  -0.060134957417064,
+  0.08139930910166286
+ ],
+ "error": 0.03593084974547729,
+ "t": 0.2959066072084123,
+ "p": 0.7675480323518634,
+ "minimo_detectable": 0.10105925249213452,
+ "publicado": 0.15,
+ "solo_cambio_de_mes": {
+  "rentabilidad_anual": 0.012419273913532702,
+  "volatilidad_anual": 0.0788235864819193,
+  "peor_caida": -0.19268013027993525,
+  "rotacion_anual": 11.984084880636605,
+  "coste_anual": 0.011984084880636606,
+  "sharpe": 0.15755783855865857
+ },
+ "siempre_invertido": {
+  "rentabilidad_anual": 0.1076594688763779,
+  "volatilidad_anual": 0.1923585089178768,
+  "peor_caida": -0.5518945158226464,
+  "rotacion_anual": 0.023872679045092837,
+  "coste_anual": 2.3872679045092838e-05,
+  "sharpe": 0.5596813443918964
+ },
+ "veredicto": "abandono",
+ "ejecutado": "2026-12-27T01:03:52"
+}
