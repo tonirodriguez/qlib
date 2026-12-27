@@ -6,18 +6,20 @@ Una [revisión de diez técnicas de estudio](https://www.psychologicalscience.or
 
 ## El método: cuatro pasos por nivel
 
-1. **Entiende.** Lee la explicación una vez, sin código. Haz el ejemplo a mano, con papel y calculadora.
+1. **Entiende.** Lee primero los **conceptos**, que cuentan qué es cada cosa y por qué ocurre, y después la explicación, que los aplica a tus datos. Sin código. Haz el ejemplo a mano, con papel y calculadora.
 2. **Predice.** Antes de ejecutar algo, escribe qué crees que va a salir. Fallar aquí es donde más se aprende.
 3. **Rompe.** Mete un error a propósito y adivina qué prueba lo va a detectar. Luego deshazlo con `git checkout -- <fichero>`.
 4. **Explica.** Cierra todo y escribe la idea en cinco líneas, para alguien que no sabe del tema. Donde te atasques, vuelve.
 
 No hace falta entender cada línea de Python. Sí **qué decide cada función y qué pasaría si decidiera lo contrario**.
 
-## Una semana tipo (unas 5 horas)
+**Repite los experimentos de los conceptos:** `python comprobar_conceptos.py`, unos segundos y sin datos reales.
+
+## Una semana tipo (unas 5 horas y cuarto)
 
 | Día | Qué | Tiempo |
 |---|---|---:|
-| 1 | Leer la explicación y hacer el ejemplo a mano | 1 h |
+| 1 | Leer los conceptos y, después, la explicación con su ejemplo a mano | 1 h 15 min |
 | 2 | Leer el código junto al ejemplo. Ejecutar las pruebas | 1 h |
 | 3 | Ejercicios: predecir y después comprobar | 1 h |
 | 4 | Romper el código | 1 h |
@@ -46,7 +48,7 @@ Si una semana no puedes, muévelo todo. Ir más rápido no ayuda; saltarse los e
 
 ## Nivel 0: los datos
 
-**Lee:** `nivel0/nivel0_informe.md`.
+**Lee:** `nivel0/nivel0_conceptos.md`, después `nivel0/nivel0_informe.md`.
 **La idea en una frase:** un backtest solo puede usar lo que se sabía ese día, sobre todas las empresas que existían ese día.
 
 **Ejercicio 1.** Una acción cierra a 100 €. Al día siguiente paga 2 € de dividendo y cierra a 99 €. ¿Cuánto has ganado? ¿Qué verías en una serie sin dividendos?
@@ -81,7 +83,7 @@ Mucho más baja: el precio baja a la mitad y a un tercio sin que tengas más acc
 
 ## Nivel 1: el motor de backtest
 
-**Lee:** `nivel1/nivel1_explicacion.md`, y luego `motor_bt.py`. Empieza por el bucle `for i in range(n)`: son los tres pasos.
+**Lee:** `nivel1/nivel1_conceptos.md`, después `nivel1/nivel1_explicacion.md`, y luego `motor_bt.py`. Empieza por el bucle `for i in range(n)`: son los tres pasos.
 **La idea en una frase:** el orden de lo que pasa cada día es la diferencia entre un backtest y una fantasía.
 
 **Ejercicio 1.** Repite la tabla de los 1.000 € con un coste de 20 puntos básicos en vez de 10. Hazlo a mano y luego compruébalo.
@@ -116,7 +118,7 @@ Que los pesos no se mueven solos, es decir, que rebalanceas gratis cada día. Lo
 
 ## Nivel 2: ¿real o suerte?
 
-**Lee:** `nivel2/nivel2_explicacion.md`, y luego la función `medir_media`: el resto se apoya en ella.
+**Lee:** `nivel2/nivel2_conceptos.md`, después `nivel2/nivel2_explicacion.md`, y luego la función `medir_media`: el resto se apoya en ella.
 **La idea en una frase:** no importa cuántas filas tienes, sino cuántos datos independientes.
 
 **Ejercicio 1.** Lanza una moneda 20 veces y apunta las caras. Repítelo cinco veces. ¿Cuánto cambia el porcentaje de una tanda a otra?
@@ -151,7 +153,7 @@ t = 1,3, y el intervalo va más o menos de −2 a +10. Puede ser buena o puede s
 
 ## Nivel 3: la hipótesis nula
 
-**Lee:** `nivel3/nivel3_explicacion.md`, y luego `igualar_medias`, `barajar_bloques` y `p_valor`. Son diez líneas entre las tres.
+**Lee:** `nivel3/nivel3_conceptos.md`, después `nivel3/nivel3_explicacion.md`, y luego `igualar_medias`, `barajar_bloques` y `p_valor`. Son diez líneas entre las tres.
 **La idea en una frase:** un resultado no significa nada hasta saber qué sale cuando no hay nada y cuántas veces se intentó.
 
 **Ejercicio 1.** Pruebas 10 ideas inútiles. ¿Qué probabilidad hay de que al menos una parezca buena al 5 %?
@@ -186,7 +188,7 @@ No mucho: la mejor de 20 ideas inútiles suele dar 0,6, y pasa de 1,03 en 5 de c
 
 ## Nivel 4: factores y atribución
 
-**Lee:** `nivel4/nivel4_explicacion.md`. Del código basta con entender qué entra y qué sale de `atribuir`.
+**Lee:** `nivel4/nivel4_conceptos.md`, después `nivel4/nivel4_explicacion.md`. Del código basta con entender qué entra y qué sale de `atribuir`.
 **La idea en una frase:** antes de llamar habilidad a una ganancia, réstale lo que habría dado un ETF.
 
 **Ejercicio 1.** El efectivo da un 3 %, la bolsa un 10 % y tu cartera un 9 %, con beta 0,5. ¿Cuál es tu alfa? ¿Lo hiciste peor que la bolsa?
@@ -221,7 +223,7 @@ El alfa: esa columna de unos es la que lo recoge. El programa ni siquiera llega 
 
 ## Nivel 5: la validación temporal
 
-**Lee:** `nivel5/nivel5_explicacion.md`, y luego `cv_purgada`. Lo importante es una sola línea: `entrena = ...`.
+**Lee:** `nivel5/nivel5_conceptos.md`, después `nivel5/nivel5_explicacion.md`, y luego `cv_purgada`. Lo importante es una sola línea: `entrena = ...`.
 **La idea en una frase:** un dato no ocurre en un día, ocupa todos los días que tarda en saberse su resultado.
 
 **Ejercicio 1.** Rentabilidad a 5 días, un día de retraso, y el examen va del día 51 al 60. ¿Cuál es el último día que sirve antes del examen, y el primero después, sin embargo?
@@ -256,7 +258,7 @@ Porque se tiran unos 120 días a cada lado de cada examen, en vez de 5. Con 8 a�
 
 ## Nivel 6: el protocolo de investigación
 
-**Lee:** `nivel6/nivel6_explicacion.md` y `hipotesis/001_cambio_de_mes.md` entero.
+**Lee:** `nivel6/nivel6_conceptos.md`, después `nivel6/nivel6_explicacion.md` y `hipotesis/001_cambio_de_mes.md` entero.
 **La idea en una frase:** decide qué te haría cambiar de opinión antes de ver el resultado.
 
 **Ejercicio 1.** «El oro protege en las crisis». ¿Por qué no sirve como predicción? Reescríbela.
@@ -304,6 +306,7 @@ Están en inglés. Las demás lecturas del plan pueden esperar.
 - **Pídele que te pregunte**, no que te explique: «hazme cinco preguntas del Nivel 1, de una en una, y corrígeme».
 - **Cuéntale tu predicción** antes de pedir la respuesta.
 - **Explícale tú el tema** y pídele que busque el fallo.
+- Si un concepto no te convence, pregúntale **«¿y por qué ocurre eso?»** hasta llegar a algo que te parezca evidente.
 - Si no entiendes algo, pide **otro ejemplo con números**, no la misma explicación más larga.
 
 ## Cómo saber que has terminado
