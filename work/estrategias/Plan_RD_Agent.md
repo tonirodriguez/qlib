@@ -27,6 +27,9 @@
   F5 documentación. Docker después, con criterio de equivalencia.
 - **Riesgo principal: data snooping a escala.** Un loop que busca factores y selecciona por IC sobre el
   tramo de validación es p-hacking automático; la gobernanza (§8) es obligatoria, no opcional.
+- **Más allá de lo cuantitativo** (§12): el mismo loop aplica a modelos tabulares, series temporales,
+  competiciones de ML, fine-tuning de LLM, RL, del paper al código y auditoría de datos; con la lista de
+dónde **no** aplica y cómo arrancar un proyecto nuevo.
 
 ---
 
@@ -310,7 +313,74 @@ y la fecha del holdout congelado.
 
 ---
 
-## 12. Evidencia verificada (2026-12-25, repo `microsoft/RD-Agent` @ `main`)
+## 12. Proyectos a los que aplicar RD-Agent
+
+### 12.1 La pregunta previa: ¿el ciclo se cierra solo?
+
+RD-Agent sirve cuando se cumplen **cuatro condiciones**:
+
+1. **Métrica objetiva y automática** (un número que el loop pueda leer sin juicio humano).
+2. **El experimento es código** que el agente puede reescribir (features, arquitectura, pipeline).
+3. **Cada prueba es barata** en tiempo y dinero (muchas iteraciones).
+4. **Datos con verdad** contra la que medir (etiquetas, precios futuros, benchmark).
+
+Con eso, el ciclo *propone hipótesis → escribe código → ejecuta → hace feedback* funciona. Si falla alguna, el loop se atasca
+(o, peor, optimiza ruido).
+
+### 12.2 Lo que trae de serie
+
+| Escenario | Comando / módulo | Para qué |
+|---|---|---|
+| **Quant** | `fin_factor`, `fin_model`, `fin_quant`, `fin_factor_report` (`scenarios/qlib`) | minería de factores, arquitecturas PyTorch, co-optimización, factores desde PDF |
+| **Data science / Kaggle** | `rdagent data_science --competition <nombre>` (`scenarios/data_science`, `scenarios/kaggle`) | ML con validación automática; su banco de pruebas es **MLE-bench** (75 competiciones de Kaggle) |
+| **Fine-tuning de LLM** | `llm_finetune` (`scenarios/finetune`) | FT-Agent: generar datasets y recetas de ajuste fino (artículo aceptado en ICML 2026) |
+| **General model** | `general_model` (`scenarios/general_model`) | arquitecturas para **series temporales fuera de QLib** (demanda, energía, sensores) |
+| **RL** | escenario `rl` (`autorl_bench`) | entrenamiento y ajuste de agentes de decisión |
+| **Transversales** | `server_ui`, `grade_summary`, `health_check` | human-in-the-loop (§7), resúmenes, diagnóstico |
+
+### 12.3 Proyectos a los que sí
+
+1. **Modelos sobre datos tabulares**: riesgo de crédito, churn, fraude, triaje, mantenimiento predictivo — búsqueda automática de features y arquitectura con una métrica fijada por ti.
+2. **Series temporales**: forecast de demanda, precio, carga; variante `general_model`.
+3. **Tu ámbito cuant**: factores, modelos y evaluación por IC/Sharpe (este documento).
+4. **Benchmarks y competiciones de ML**: kaggle/MLE-bench o un benchmark interno propio (comparar agentes, autoevaluación).
+5. **Fine-tuning de LLM**: adaptación a un dominio, generación de datos de SFT.
+6. **Del paper al código**: el patrón de `fin_factor_report` (PDF → hipótesis → implementación → prueba) se generaliza a papers de cualquier área; tienes `papers/` como ejemplo de insumos.
+7. **RL / control**: cuando el entorno es simulable y la recompensa automática.
+8. **Data-centric**: auditoría de datos y etiquetas, generación de features desde informes (I+D sobre los datos, no solo sobre el modelo).
+
+**Ideas concretas para tu perfil (seguridad técnica de IA)**: reproducir automáticamente métodos de papers de
+seguridad (ataques y defensas) contra un benchmark; búsqueda de modelos/features para detección (malware,
+phishing, abuso); generación de datos sintéticos y curación de datos para ajuste de LLM; auditorías de datos de
+entrenamiento. En todos, con el mismo criterio que en quant: la métrica puede ser un benchmark, pero el
+objetivo de seguridad necesita umbrales y revisión humana.
+
+### 12.4 Proyectos dónde no aplicar (o aplica mal)
+
+- **Evaluación cualitativa** (redacción, relevancia subjetiva): el loop necesita número.
+- **Experimentos caros o lentos** (horas por intento, hardware escaso): caen las iteraciones y no compensa.
+- **Datos muy pequeños o sin señal**: el agente “optimiza” ruido.
+- **Tareas con riesgo ético o legal** (y todo lo que ejecute código sin sandbox): el agente puede proponer, la decisión es humana.
+- **Cuando la búsqueda ve el test**: el mismo **data snooping** de §8 — IC alto en una búsqueda de 200 intentos vale mucho menos.
+
+### 12.5 Cómo arrancar un proyecto nuevo (uno que no sea de serie)
+
+1. **Fijar métrica y holdout congelado** antes de nada.
+2. **Empaquetar el experimento** como script reproducible (o `qrun`-equivalente) con su *workspace* y su entorno.
+3. **Escribir un `Scenario`** (descripción del problema, interfaz del experimento, formato de salida) — es lo que hace que el LLM proponga cosas sensatas; si se copia el escenario de otro dominio, las hipótesis salen sesgadas (como pasó con `cn_data`/`csi300` en §3).
+4. **Definir el espacio de hipótesis y el presupuesto** (`loop_n`, `step_n`, modelo de chat y de embeddings).
+5. **Registrar intentos y resultados** (como tus `mlruns`) y corregir por múltiples pruebas.
+6. **Sandbox**: el agente escribe y ejecuta código; Docker o un entorno aislado (§10), nunca tu entorno de producción.
+
+### 12.6 La analogía útil
+
+RD-Agent es un “científico junior infinito” al que hay que **dirigir con pre-registro**: le das la pregunta y la
+lista de ideas (human-in-the-loop o `user_instruction`, §7) y él implementa y mide rápido. Si se le deja buscar
+libremente sobre tus datos te dará un IC de 0,05 y un modelo que no vuelve a funcionar fuera de la muestra.
+
+---
+
+## 13. Evidencia verificada (2026-12-25, repo `microsoft/RD-Agent` @ `main`)
 
 - GitHub API: MIT, 15.920 estrellas, 2.167 forks, push 2026-12-10, `default_branch: main`.
 - `pyproject.toml`: `requires-python >=3.10`, classifiers 3.10 y 3.11; `dependencies` desde
