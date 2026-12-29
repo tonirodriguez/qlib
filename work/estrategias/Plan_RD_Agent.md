@@ -4,7 +4,7 @@
 |---|---|
 | Fecha | 2026-12-25 (análisis en chat) · redactado el 2026-12-29 |
 | Autor | QuantInvest Agent (para Toni Rodriguez) |
-| Estado | **Propuesta — nada implantado.** Pendiente de decisión (§11) |
+| Estado | **Propuesta — nada implantado.** Pendiente de decisión (§11). Runbook de instalación en [`../RunBook_RD-Agent.md`](../RunBook_RD-Agent.md) |
 | Ámbito | `qlib/` — usar RD-Agent(Q) de Microsoft contra los datos y el QLib de este proyecto |
 | Código del repo relacionado | `work/estrategias/*`, `workflow_baseline_lightgbm_alpha158_sp500_us.yaml`, `workflow_baseline_lightgbm_alpha158_stoxx600_eu.yaml` |
 | Fuente analizada | `github.com/microsoft/RD-Agent` (`main`, leído el 2026-12-25) |

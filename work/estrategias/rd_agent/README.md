@@ -1,7 +1,8 @@
 # RD-Agent con los datos de QLib del proyecto (`us_data`)
 
 Piezas para lanzar **RD-Agent(Q)** sobre `~/.qlib/qlib_data/us_data` (S&P 500). Contexto y plan
-completo en [`../Plan_RD_Agent.md`](../Plan_RD_Agent.md); hipótesis de momentum en
+completo en [`../Plan_RD_Agent.md`](../Plan_RD_Agent.md); guía de instalación paso a paso en
+[`../../RunBook_RD-Agent.md`](../../RunBook_RD-Agent.md); hipótesis de momentum en
 [`momentum_hipotesis.md`](momentum_hipotesis.md).
 
 ## Ficheros
