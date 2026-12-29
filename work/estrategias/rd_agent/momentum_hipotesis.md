@@ -33,7 +33,7 @@ loop. Si luego se añade o cambia una hipótesis, se anota aquí y cuenta en el 
 
 ## 2. Hipótesis (lista pre-registrada, 9 expresiones + 2 de motor propio)
 
-Todas están en `base_factors.json` (formato `nombre -> expresión` para
+Todas están en `base_features/base_factors.json` (formato `nombre -> expresión` para
 `--base-features-path`, validado ejecutándolas en `us_data` el 2026-12-29).
 
 | # | Nombre | Expresión QLib | Razón (literatura) |
@@ -84,11 +84,12 @@ python work/estrategias/rd_agent/generate_data_us.py   # con el Python del env q
 
 # 3) loop con la librería base de momentum
 python -m rdagent.app.qlib_rd_loop.factor --loop_n 1 \
-  --base-features-path work/estrategias/rd_agent
+  --base-features-path work/estrategias/rd_agent/base_features
 ```
 
-Con `--base-features-path` apuntando a esta carpeta, RD-Agent carga `base_factors.json` (las 9
-expresiones de arriba) como "conocimiento previo" y se le instruye a no duplicarlas.
+Con `--base-features-path` apuntando a esa subcarpeta, RD-Agent carga `base_factors.json` (las 9
+expresiones de arriba) como "conocimiento previo" y se le instruye a no duplicarlas. Tiene que ser la
+subcarpeta y no `rd_agent/`: RD-Agent carga todos los `*.py` de la carpeta como código de factores.
 
 ---
 

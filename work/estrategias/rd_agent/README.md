@@ -13,11 +13,11 @@ completo en [`../Plan_RD_Agent.md`](../Plan_RD_Agent.md); hipótesis de momentum
 | `read_exp_res_us.py` | `read_exp_res.py` con `qlib.init(provider_uri="~/.qlib/qlib_data/us_data", region="us")` |
 | `generate_data_us.py` | Genera `daily_pv_all.h5` / `daily_pv_debug.h5` (el h5 que usa el coder de factores) con `sp500_liquid` |
 | `instalar_en_rdagent.py` | Copia lo anterior al paquete `rdagent` instalado (con backups `.orig`), cambia `CSI300`→`S&P 500` en `prompts.yaml` y parchea `rdagent/utils/qlib.py` (validación de features: `qlib.init()`→us_data, `SH600000`→`AAPL`). Tiene `--dry-run` y `--restore` |
-| `base_factors.json` | Librería base de momentum (`nombre -> expresión`), para `--base-features-path` |
+| `base_features/base_factors.json` | Librería base de momentum (`nombre -> expresión`), para `--base-features-path work/estrategias/rd_agent/base_features`. Va en subcarpeta porque RD-Agent carga **todos los `*.py`** de la carpeta como código de factores (y aquí hay scripts) |
 | `momentum_hipotesis.md` | Hipótesis pre-registradas, protocolo y criterios de éxito |
 
 Las plantillas se han validado aquí: renderizan con Jinja y parsean como YAML; las 9 expresiones de
-`base_factors.json` se han ejecutado en `us_data` sin error (2026-12-29).
+`base_features/base_factors.json` se han ejecutado en `us_data` sin error (2026-12-29).
 
 ## Puesta en marcha (en la máquina potente)
 
@@ -96,7 +96,7 @@ cp "$(python -c 'import rdagent, pathlib; print(pathlib.Path(rdagent.__file__).p
 ```bash
 # 1 vuelta, con la librería base de momentum como conocimiento previo
 python -m rdagent.app.qlib_rd_loop.factor --loop_n 1 \
-  --base-features-path work/estrategias/rd_agent
+  --base-features-path work/estrategias/rd_agent/base_features
 ```
 
 > El CLI `rdagent fin_factor` de esta versión no expone `--base-features-path`; por eso se llama al
