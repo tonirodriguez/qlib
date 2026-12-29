@@ -1,0 +1,59 @@
+"""read_exp_res.py de RD-Agent adaptado a us_data (EE. UU.).
+
+El original hace `qlib.init()` sin argumentos -> apunta a ~/.qlib/qlib_data/cn_data.
+Aquí se inicializa con us_data / region us. Se instala en el paquete con `instalar_en_rdagent.py`.
+
+Uso (lo lanza RD-Agent dentro del workspace, no a mano):
+    python read_exp_res.py
+Escribe qlib_res.csv (todas las métricas del último recorder) y ret.parquet (la curva de la cartera).
+"""
+import pickle
+from pathlib import Path
+
+import pandas as pd
+import qlib
+from mlflow.entities import ViewType
+from mlflow.tracking import MlflowClient
+
+qlib.init(provider_uri="~/.qlib/qlib_data/us_data", region="us")
+
+from qlib.workflow import R
+
+experiments = R.list_experiments()
+
+# Iterate through each experiment to find the latest recorder
+experiment_name = None
+latest_recorder = None
+for experiment in experiments:
+    recorders = R.list_recorders(experiment_name=experiment)
+    for recorder_id in recorders:
+        if recorder_id is not None:
+            experiment_name = experiment
+            recorder = R.get_recorder(recorder_id=recorder_id, experiment_name=experiment)
+            end_time = recorder.info["end_time"]
+            try:
+                # Check if the recorder has a valid end time
+                if end_time is not None:
+                    if latest_recorder is None or end_time > latest_recorder.info["end_time"]:
+                        latest_recorder = recorder
+                else:
+                    print(f"Warning: Recorder {recorder_id} has no valid end time")
+            except Exception as e:
+                print(f"Error: {e}")
+
+# Check if the latest recorder is found
+if latest_recorder is None:
+    print("No recorders found")
+else:
+    print(f"Latest recorder: {latest_recorder}")
+
+    # Load the specified file from the latest recorder
+    metrics = pd.Series(latest_recorder.list_metrics())
+
+    output_path = Path(__file__).resolve().parent / "qlib_res.csv"
+    metrics.to_csv(output_path)
+
+    print(f"Output has been saved to {output_path}")
+
+    ret_data_frame = latest_recorder.load_object("portfolio_analysis/report_normal_1day.pkl")
+ret_data_frame.to_parquet("ret.parquet")

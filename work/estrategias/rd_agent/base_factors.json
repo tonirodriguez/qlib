@@ -1,0 +1,11 @@
+{
+  "MOM12_1": "Ref($close, 21) / Ref($close, 252) - 1",
+  "MOM6_1": "Ref($close, 21) / Ref($close, 126) - 1",
+  "MOM3_1": "Ref($close, 21) / Ref($close, 63) - 1",
+  "MOM_ACCEL": "Ref($close, 1) / Ref($close, 63) - Ref($close, 63) / Ref($close, 126)",
+  "SHARPE_MOM120": "Mean(Ref($close, 1) / Ref($close, 2) - 1, 120) / (Std(Ref($close, 1) / Ref($close, 2) - 1, 120) + 1e-12)",
+  "HIGH52": "$close / Max($close, 252)",
+  "FROG120": "(Ref($close, 1) / Ref($close, 121) - 1) / (Sum(Abs(Ref($close, 1) / Ref($close, 2) - 1), 120) + 1e-12)",
+  "VOLSCALE_MOM120": "(Ref($close, 1) / Ref($close, 121) - 1) / (Std(Ref($close, 1) / Ref($close, 2) - 1, 120) + 1e-12)",
+  "MOM_ABS120": "Greater(Ref($close, 1) / Ref($close, 121) - 1, 0)"
+}

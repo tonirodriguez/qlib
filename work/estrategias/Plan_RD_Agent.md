@@ -296,10 +296,11 @@ máquina**. Reglas mínimas antes de la primera ejecución de F3:
 
 ## 11. TODO
 
+- [x] **Plantillas US preparadas** en `work/estrategias/rd_agent/`: `conf_baseline_us.yaml`, `conf_combined_factors_us.yaml`, `read_exp_res_us.py`, `generate_data_us.py`, `instalar_en_rdagent.py` (copia al paquete, backup `.orig`, `--restore`), `base_factors.json` (9 factores de momentum), `momentum_hipotesis.md`, `README.md`. RD-Agent instalado y validado aquí en `~/.venvs/rdagent` (Python 3.11.18, `rdagent --help` OK, 1,7 GB). Las 9 expresiones se han ejecutado en `us_data` sin error (2026-12-29).
 - [ ] Decidir máquina y si el agente va en `conda` 3.11 + `qlib_rd` (opción A) o en Docker (B).
 - [ ] F0: `conda create -n rdagent python=3.11`, `pip install rdagent`, `.env` con OpenRouter (chat + embeddings), prueba de una llamada de cada tipo.
 - [ ] F1: clonar env (`conda create -n qlib_rd --clone qlib`), `CONDA_ENV_NAME=qlib_rd`, plantilla US adaptada y `loop_n=1` sobre `sp80_smoke`.
-- [ ] Comprobar si `~/.qlib/qlib_data/cn_data` existe en la máquina; si no, ajustar `qlib.init()` de `read_exp_res.py` y `TEST_FEATURE_CODE`.
+- [x] `read_exp_res.py` y `TEST_FEATURE_CODE` ajustados a `us_data` por el instalador (`instalar_en_rdagent.py`); ya no depende de `cn_data`.
 - [ ] Escribir los `QLIB_FACTOR_*` de fechas en el `.env` (test_end 2026-12-09, no null).
 - [ ] Quitar `VWAP0` de `feature_names` (o documentarlo como vacío).
 - [ ] F2: comparar IC del agente con la baseline (`sp500`) en las mismas fechas.
