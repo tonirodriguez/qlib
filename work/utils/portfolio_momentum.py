@@ -32,10 +32,11 @@ PORTFOLIO = {
     'GOOGL': {'shares': 10, 'buy_price': 316.30, 'buy_date': '2026-01-05'},
     'MSFT':  {'shares': 13, 'buy_price': 411.98, 'buy_date': '2026-02-09'},
     'META':  {'shares': 3,  'buy_price': 664.00, 'buy_date': '2026-02-05'},
+    '^GSPC':   {'shares': 0,  'buy_price': 6878.11, 'buy_date': '2026-01-01'}
 }
 
 OUTPUT_FILE = sys.argv[1] if len(sys.argv) > 1 else 'portfolio_momentum.png'
-START_DATE = '2025-12-01'  # a bit before first purchase for context
+START_DATE = '2026-01-01'  # a bit before first purchase for context
 
 # ── Fetch Data ────────────────────────────────────────────────────
 print(f"📡 Fetching price data (end date: {TODAY})...")
@@ -142,7 +143,7 @@ plt.style.use('seaborn-v0_8-darkgrid')
 
 # Colors
 COLORS = {'NVO': '#27AE60', 'AAPL': '#8E44AD', 'GOOGL': '#E74C3C', 
-           'MSFT': '#F39C12', 'META': '#2980B9'}
+           'MSFT': '#F39C12', 'META': '#2980B9', '^GSPC': '#7F8C8D'}
 BUY_DATES = {sym: info['buy_date'] for sym, info in PORTFOLIO.items()}
 
 def fmt_dollar(x, _):
